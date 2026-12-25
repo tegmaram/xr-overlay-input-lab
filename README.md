@@ -23,7 +23,23 @@ obtained APK.
 | `tools/il2cppdumper/` | Vendored IL2CPP metadata dumper (research / metadata inspection) |
 | `.github/workflows/build.yml` | CI build + tagged release artifacts |
 
-## Quick start
+## Quick start (single-file installer)
+
+Send or download **`install.sh`** (one file). It fetches the latest repo fresh into
+`./xr-overlay-input-lab/`, then runs the full pipeline:
+
+```bash
+chmod +x install.sh
+./install.sh                # fetch fresh repo -> grab latest game APK into war/ -> dump -> resolve patches -> build -> sign -> install if Quest connected
+./install.sh --serve        # same + dashboard on http://127.0.0.1:8090/
+./install.sh --no-install   # build only
+./install.sh --dir /path/to/folder
+```
+
+Requires Linux (or WSL) with Python 3.10+ and `tar`; everything else (JDK, .NET, Android
+build-tools, NDK, game APK) is downloaded automatically into `.tools/` and `war/`.
+
+## Manual quick start
 
 Requirements: Python 3.10+ on Linux and internet access. Everything else — JDK 21, Android
 build-tools 34, Android NDK r27c, .NET 8 runtime and the upstream APK — is auto-detected or
