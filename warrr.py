@@ -303,10 +303,10 @@ def install_apk(serial=None):
         return False
     serial = serial or devs[0]["serial"]
     global OUT_APK
-    if not OUT_APK.exists():
-        cands = sorted(WAR.glob("THE_WARRR_*_stealth.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
-        if cands:
-            OUT_APK = cands[0]
+    # Always prefer the newest build in war/.
+    cands = sorted(WAR.glob("THE_WARRR_*_stealth.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if cands:
+        OUT_APK = cands[0]
     if not OUT_APK.exists():
         print(f"[adb] no built APK found in {WAR}/ (run ./setup.sh first)")
         return False
