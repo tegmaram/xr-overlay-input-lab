@@ -220,6 +220,27 @@
       "method": "Leave",
       "argc": 0,
       "kind": "void"
+    },
+    {
+      "key": "GodMode::get_May",
+      "class": "GodMode",
+      "method": "get_May",
+      "argc": 0,
+      "kind": "1"
+    },
+    {
+      "key": "SessionRules::get_CanHand",
+      "class": "SessionRules",
+      "method": "get_CanHand",
+      "argc": 0,
+      "kind": "1"
+    },
+    {
+      "key": "SessionRules::get_CanMake",
+      "class": "SessionRules",
+      "method": "get_CanMake",
+      "argc": 0,
+      "kind": "1"
     }
   ]
 }

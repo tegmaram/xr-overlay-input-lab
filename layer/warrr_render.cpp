@@ -851,6 +851,8 @@ static void draw_ui(float width, float height) {
                         "GOD MODE ACTIVE: damage, blades, explosions, bleed, fall & vehicle kills blocked.");
                     ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
                         "ANTI-JUMPSCARE + ANTI-KICK ACTIVE: incoming jumpscare, kick, ban & smite packets blocked.");
+                    ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
+                        "STAFF PANEL UNLOCKED: full panel, player list refresh, MOD TOOLS & GOD MODE enabled.");
                     ImGui::PopFont();
                 }
                 min_toggle("autoheal", "AUTO HEAL (KEEP HP FULL)", &g_mod_state.auto_heal, cw);
@@ -1008,7 +1010,7 @@ static void draw_ui(float width, float height) {
                 if (g_fontSmall) {
                     ImGui::PushFont(g_fontSmall, 15.0f);
                     ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f),
-                        "Generates a fresh name and EOS account after leaving a room / before rejoining.");
+                        "Fresh name every rejoin; fresh EOS ID only when you have no in-game badge (badges stay intact).");
                     ImGui::PopFont();
                 }
             }

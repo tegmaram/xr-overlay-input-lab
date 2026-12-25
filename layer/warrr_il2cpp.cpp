@@ -193,6 +193,8 @@ struct Ctx {
     void* cls_voicespeaker = nullptr;
     void* cls_eosmanager = nullptr;
     void* cls_playerstats = nullptr;
+    void* cls_rules = nullptr;
+    void* cls_badges = nullptr;
 
     // static/instance fields
     void* f_player_inst = nullptr;
@@ -345,6 +347,9 @@ struct Ctx {
     void* m_eos_get_instance = nullptr;
     void* cls_eos_singleton = nullptr;
     void* m_eos_get_connect = nullptr;
+    void* f_rules_inst = nullptr;
+    void* f_rules_unlocked = nullptr;
+    void* m_badges_get_mine = nullptr;
     int rotate_state = 0;          // 0 idle, 1 deleting device id, 2 relogin
     double rotate_ms = 0.0;
     double leave_seen_ms = 0.0;
@@ -930,13 +935,16 @@ bool init_bridge() {
     ctx.cls_voicespeaker = find_cls("", "VoiceSpeaker");
     ctx.cls_eosmanager = find_cls("", "EOSManager");
     ctx.cls_playerstats = find_cls("", "PlayerStats");
+    ctx.cls_rules = find_cls("", "SessionRules");
+    ctx.cls_badges = find_cls("", "Badges");
 
     for (void* c : {ctx.cls_player, ctx.cls_player_net, ctx.cls_remote, ctx.cls_warnet, ctx.cls_teams,
                     ctx.cls_gunhands, ctx.cls_hand, ctx.cls_gun, ctx.cls_armory, ctx.cls_mimic,
                     ctx.cls_rockets, ctx.cls_god, ctx.cls_modtools, ctx.cls_camera, ctx.cls_transform,
                     ctx.cls_physics, ctx.cls_rigidbody, ctx.cls_killgift, ctx.cls_smite, ctx.cls_jumpscare,
                     ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms, ctx.cls_audiolistener,
-                    ctx.cls_audiosource, ctx.cls_voicespeaker, ctx.cls_eosmanager, ctx.cls_playerstats}) rc(c);
+                    ctx.cls_audiosource, ctx.cls_voicespeaker, ctx.cls_eosmanager, ctx.cls_playerstats,
+                    ctx.cls_rules, ctx.cls_badges}) rc(c);
 
     ctx.f_player_inst = ff(ctx.cls_player, "_instance");
     ctx.f_pl_left = ff(ctx.cls_player, "leftHandTransform");
@@ -1070,6 +1078,9 @@ bool init_bridge() {
     ctx.m_playerstats_setname = fm(ctx.cls_playerstats, "SetName", 1);
     ctx.m_pn_announce_soon = fm(ctx.cls_player_net, "AnnounceSoon", 0);
     ctx.m_eos_get_instance = fm(ctx.cls_eosmanager, "get_Instance", 0);
+    ctx.f_rules_inst = ff(ctx.cls_rules, "<Instance>k__BackingField");
+    ctx.f_rules_unlocked = ff(ctx.cls_rules, "<Unlocked>k__BackingField");
+    ctx.m_badges_get_mine = fm(ctx.cls_badges, "get_Mine", 0);
     ctx.started_ms = now_ms();
 
     ctx.ok = ctx.cls_camera && ctx.m_cam_main && ctx.m_tr_get_position &&
@@ -1087,6 +1098,10 @@ bool init_bridge() {
     login("account: login=%p loggedIn=%p busy=%p setName=%p statsSetName=%p announce=%p eosInst=%p",
           ctx.m_rooms_login, ctx.m_rooms_loggedin, ctx.m_rooms_busy, ctx.m_rooms_setname,
           ctx.m_playerstats_setname, ctx.m_pn_announce_soon, ctx.m_eos_get_instance);
+    login("staff: rulesInst=%p unlockedField=%p badgesMine=%p getMay=%p canHand=%p canMake=%p",
+          ctx.f_rules_inst, ctx.f_rules_unlocked, ctx.m_badges_get_mine,
+          fm(ctx.cls_god, "get_May", 0), fm(ctx.cls_rules, "get_CanHand", 0),
+          fm(ctx.cls_rules, "get_CanMake", 0));
     ctx.tried = true;
     return ctx.ok;
 }
@@ -1415,6 +1430,29 @@ void spawn_selected(int kind) {
 }
 
 
+int local_badge_kind() {
+    if (!ctx.m_badges_get_mine) return 0;
+    void* r = invoke(ctx.m_badges_get_mine, nullptr, nullptr, "Badges.get_Mine");
+    return r ? read_i32_boxed(r) : 0;
+}
+
+// Our static TryUnlock patch returns true without writing the private
+// <Unlocked> backing field. SessionRules.Update and SessionPanel read that
+// field directly (skipping Refresh/Track and building only the partial
+// layout when it is false), so force it true on the live singleton.
+void update_staff_unlock() {
+    if (!ctx.f_rules_inst || !ctx.f_rules_unlocked) return;
+    void* rules = static_obj(ctx.f_rules_inst);
+    if (!rules || (uintptr_t)rules < 0x1000) return;
+    uint8_t v = 0;
+    if (api.field_get_value) api.field_get_value(rules, ctx.f_rules_unlocked, &v);
+    if (!v) {
+        v = 1;
+        if (api.field_set_value) api.field_set_value(rules, ctx.f_rules_unlocked, &v);
+        login("staff: forced SessionRules.<Unlocked> backing field = true");
+    }
+}
+
 bool read_room_bool(void* rooms, void* method, const char* tag) {
     if (!rooms || !method) return false;
     void* r = invoke(method, rooms, nullptr, tag);
@@ -1479,6 +1517,17 @@ void begin_account_rotation(double now) {
     if (s && rooms && ctx.m_rooms_setname) {
         void* args[1] = { s };
         invoke(ctx.m_rooms_setname, rooms, args, "RoomManager.SetName");
+    }
+    const int badge = local_badge_kind();
+    if (badge != 0) {
+        // Badge proofs are cryptographically bound to the EOS ProductUserId;
+        // rotating the device identity would invalidate staff/mod badges and
+        // break the in-game staff panel. Keep the account, change only name.
+        login("account: badge=%d detected; preserving EOS account/badge (name-only change to '%s')", badge, nm);
+        set_last_action("New name: %s (badge kept)", nm);
+        ctx.account_fresh = true;
+        ctx.want_rotate_after_leave = false;
+        return;
     }
     void* eos_handle = eos_connect_inner_handle();
     void* fnp = resolve_eos_delete_fn();
@@ -1597,6 +1646,7 @@ void update_account_rotation(double now) {
 void update_misc_mods() {
     auto& f = g_bridge_frame;
     const double now = now_ms();
+    update_staff_unlock();
     update_account_rotation(now);
     char tmp[96] = {};
     auto make_il2cpp_str = [](const char* s) -> void* {

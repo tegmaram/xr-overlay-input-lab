@@ -215,5 +215,26 @@
     "file_off": "0x1948338",
     "old": "fe0f1df8f65701a9",
     "new": "c0035fd6"
+  },
+  {
+    "symbol": "GodMode::get_May",
+    "va": "0x199763c",
+    "file_off": "0x199363c",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::get_CanHand",
+    "va": "0x19d362c",
+    "file_off": "0x19cf62c",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::get_CanMake",
+    "va": "0x19d36ac",
+    "file_off": "0x19cf6ac",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "20008052c0035fd6"
   }
 ]
