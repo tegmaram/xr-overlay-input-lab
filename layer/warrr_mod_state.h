@@ -102,6 +102,8 @@ struct WarrrModState {
 
     // Survival / score (WarNet / Teams)
     bool auto_heal = false;
+    float game_volume = 100.0f;   // AudioListener.volume percent (10..100)
+    float voice_volume = 2.0f;    // RemotePlayer.VoiceMaster (0..2); keeps voices loud when game volume is low
     int req_heal_full = 0;
     int req_mend = 0;
     int req_add_kills = 0;        // one-shot: add N local kills

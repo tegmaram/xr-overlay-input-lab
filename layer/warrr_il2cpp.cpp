@@ -173,6 +173,7 @@ struct Ctx {
     void* cls_gamemodes = nullptr;
     void* cls_traitors = nullptr;
     void* cls_rooms = nullptr;
+    void* cls_audiolistener = nullptr;
 
     // static/instance fields
     void* f_player_inst = nullptr;
@@ -303,6 +304,10 @@ struct Ctx {
     void* m_rooms_joincode = nullptr;
     void* m_rooms_joinrandom = nullptr;
     void* m_rooms_forceleave = nullptr;
+    void* m_audio_set_volume = nullptr;
+    void* m_voice_set_master = nullptr;
+    float last_game_volume = -1.0f;
+    float last_voice_volume = -1.0f;
 
     // dictionary reflection cache
     void* dict_entries_field = nullptr;
@@ -872,12 +877,13 @@ bool init_bridge() {
     ctx.cls_gamemodes = find_cls("", "GameModes");
     ctx.cls_traitors = find_cls("", "Traitors");
     ctx.cls_rooms = find_cls("", "RoomManager");
+    ctx.cls_audiolistener = find_cls("UnityEngine", "AudioListener");
 
     for (void* c : {ctx.cls_player, ctx.cls_player_net, ctx.cls_remote, ctx.cls_warnet, ctx.cls_teams,
                     ctx.cls_gunhands, ctx.cls_hand, ctx.cls_gun, ctx.cls_armory, ctx.cls_mimic,
                     ctx.cls_rockets, ctx.cls_god, ctx.cls_modtools, ctx.cls_camera, ctx.cls_transform,
                     ctx.cls_physics, ctx.cls_rigidbody, ctx.cls_killgift, ctx.cls_smite, ctx.cls_jumpscare,
-                    ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms}) rc(c);
+                    ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms, ctx.cls_audiolistener}) rc(c);
 
     ctx.f_player_inst = ff(ctx.cls_player, "_instance");
     ctx.f_pl_left = ff(ctx.cls_player, "leftHandTransform");
@@ -997,6 +1003,8 @@ bool init_bridge() {
     ctx.m_rooms_joincode = fm(ctx.cls_rooms, "JoinCode", 1);
     ctx.m_rooms_joinrandom = fm(ctx.cls_rooms, "JoinRandom", 0);
     ctx.m_rooms_forceleave = fm(ctx.cls_rooms, "ForceLeave", 0);
+    ctx.m_audio_set_volume = fm(ctx.cls_audiolistener, "set_volume", 1);
+    ctx.m_voice_set_master = fm(ctx.cls_remote, "set_VoiceMaster", 1);
 
     ctx.ok = ctx.cls_camera && ctx.m_cam_main && ctx.m_tr_get_position &&
              ctx.m_tr_get_rotation && ctx.cls_player_net && ctx.f_pn_players && ctx.cls_remote;
@@ -1920,6 +1928,26 @@ void update_misc_mods() {
                 sent++;
             }
             set_last_action("Rocket storm: %d rockets", sent);
+        }
+    }
+
+    // ---------------- Audio: lower game, keep voices loud ----------------
+    if (ctx.m_audio_set_volume) {
+        float gv = std::max(0.05f, std::min(1.0f, g_mod_state.game_volume / 100.0f));
+        if (fabsf(gv - ctx.last_game_volume) > 0.001f) {
+            ctx.last_game_volume = gv;
+            void* args[1] = { &gv };
+            invoke(ctx.m_audio_set_volume, nullptr, args, "AudioListener.set_volume");
+            set_last_action("Game audio volume %.0f%%", (double)gv * 100.0);
+        }
+    }
+    if (ctx.m_voice_set_master) {
+        float vv = std::max(0.0f, std::min(2.0f, g_mod_state.voice_volume));
+        if (fabsf(vv - ctx.last_voice_volume) > 0.001f) {
+            ctx.last_voice_volume = vv;
+            void* args[1] = { &vv };
+            invoke(ctx.m_voice_set_master, nullptr, args, "RemotePlayer.set_VoiceMaster");
+            set_last_action("Voice volume %.2fx", vv);
         }
     }
 
