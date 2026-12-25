@@ -30,6 +30,7 @@ build-tools 34, Android NDK r27c. `python3 warrr.py doctor` checks all of them.
 
 ```bash
 cd mod
+./latest.sh                # creates ./temp, grabs latest upstream APK, checks if supported
 ./setup.sh                 # fetch/skip download, dump metadata, resolve symbols, build, sign, update site
 ./setup.sh --serve         # same + local dashboard at http://127.0.0.1:8090/
 ./setup.sh --check         # only compare upstream version with supported version

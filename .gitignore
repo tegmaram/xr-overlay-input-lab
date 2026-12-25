@@ -8,6 +8,7 @@ __pycache__/
 layer/build/
 meta/
 downloads/
+temp/
 menu_preview/
 tools/il2cppdumper/dump.cs
 tools/il2cppdumper/script.json
