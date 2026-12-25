@@ -1,0 +1,63 @@
+name: build-warrr-mod
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      force_download:
+        description: "Force re-download original APK from itch.io"
+        required: false
+        default: "false"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up .NET 8 (Il2CppDumper)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Set up Android SDK + NDK r27c
+        uses: android-actions/setup-android@v3
+      - name: Install Android build-tools + NDK
+        run: |
+          sdkmanager --install "platform-tools" "build-tools;34.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Check itch.io version
+        run: python3 warrr.py check
+
+      - name: Fetch, dump, auto-resolve patches, build layer + APK, update build_info
+        run: |
+          python3 warrr.py update ${{ github.event.inputs.force_download == 'true' && '--force-download' || '' }}
+
+      - name: Upload APK + metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: warrr-mod-build
+          path: |
+            THE_WARRR_*_stealth.apk
+            build_info.json
+            patch_manifest.json
+            resolved_patches.json
+          if-no-files-found: error
+
+      # Optional: publish a GitHub Release when a tag v* is pushed.
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            THE_WARRR_*_stealth.apk
+            build_info.json
+            patch_manifest.json

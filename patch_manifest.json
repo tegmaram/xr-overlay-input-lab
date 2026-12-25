@@ -1,0 +1,149 @@
+[
+  {
+    "symbol": "FairPlay::get_Failed",
+    "va": "0x1989630",
+    "file_off": "0x1985630",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "FairPlay::get_Elsewhere",
+    "va": "0x1989754",
+    "file_off": "0x1985754",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "FairPlay::get_Checked",
+    "va": "0x1989878",
+    "file_off": "0x1985878",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "FairPlay::Update",
+    "va": "0x1989bc0",
+    "file_off": "0x1985bc0",
+    "old": "ff0301d1e80b00fd",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "FairPlay::OnApplicationPause",
+    "va": "0x19905c8",
+    "file_off": "0x198c5c8",
+    "old": "e80f1efcfe0700f9",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "GameCheck::get_Done",
+    "va": "0x1993118",
+    "file_off": "0x198f118",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "GameCheck::get_Over",
+    "va": "0x1993178",
+    "file_off": "0x198f178",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "GameCheck::get_Bad",
+    "va": "0x1993230",
+    "file_off": "0x198f230",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "GameCheck::get_Unsure",
+    "va": "0x19932e4",
+    "file_off": "0x198f2e4",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "GameCheck::Begin",
+    "va": "0x1993808",
+    "file_off": "0x198f808",
+    "old": "fe57bea9f44f01a9",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "<CheckGame>d__97::MoveNext",
+    "va": "0x193e710",
+    "file_off": "0x193a710",
+    "old": "ff4301d1e923016d",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::get_Unlocked",
+    "va": "0x19cb418",
+    "file_off": "0x19c7418",
+    "old": "00404139c0035fd6",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::get_Allowed",
+    "va": "0x19cb50c",
+    "file_off": "0x19c750c",
+    "old": "0840413968000034",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::IsMod",
+    "va": "0x19d209c",
+    "file_off": "0x19ce09c",
+    "old": "fe57bea9f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::IsDev",
+    "va": "0x19d32c4",
+    "file_off": "0x19cf2c4",
+    "old": "fe57bea9f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::IsTrial",
+    "va": "0x19d333c",
+    "file_off": "0x19cf33c",
+    "old": "fe57bea9f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::Barred",
+    "va": "0x19d37a0",
+    "file_off": "0x19cf7a0",
+    "old": "fe0f1ef8f44f01a9",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::Blocked",
+    "va": "0x19d569c",
+    "file_off": "0x19d169c",
+    "old": "ff4301d1e80b00fd",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "SessionRules::TryUnlock",
+    "va": "0x19d55cc",
+    "file_off": "0x19d15cc",
+    "old": "fe57bea9f44f01a9",
+    "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "Reports::Submit",
+    "va": "0x19bd3e0",
+    "file_off": "0x19b93e0",
+    "old": "ff0302d1fe6f03a9",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "Postbox::Post",
+    "va": "0x19b2408",
+    "file_off": "0x19ae408",
+    "old": "ffc301d1fd7b01a9",
+    "new": "c0035fd6"
+  }
+]

@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE WARRR — Mod Launcher</title>
+<style>
+  :root{
+    --bg:#07090d; --panel:#0f1218; --panel2:#141923; --line:#252d3a; --line2:#303a4b;
+    --text:#e8edf5; --muted:#8b96a8; --accent:#69c0ff; --accent2:#9a7dff;
+    --ok:#63e08f; --warn:#ffd166; --danger:#ff5a63;
+    --mono:"JetBrains Mono",Consolas,"SF Mono",monospace;
+    --sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(1100px 700px at 12% -5%, rgba(35,63,98,.55) 0%, transparent 55%),
+      radial-gradient(900px 600px at 100% 0%, rgba(86,58,140,.28) 0%, transparent 55%),
+      linear-gradient(180deg,#0b0e14 0%, #06070a 100%);
+    color:var(--text); font-family:var(--sans); min-height:100vh;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
+    background-image:linear-gradient(rgba(120,150,200,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,200,.045) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,.15) 60%);
+  }
+  .wrap{position:relative; max-width:1240px; margin:0 auto; padding:28px 28px 40px}
+  /* header */
+  header{display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:22px}
+  .brand{display:flex; align-items:center; gap:14px}
+  .logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#1c2b40,#0d131c);border:1px solid #33455e;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06)}
+  .logo svg{width:26px;height:26px;stroke:#7ecbff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .brand h1{margin:0;font-size:26px;letter-spacing:.4px;line-height:1.05;color:#f4f9ff;font-weight:800}
+  .brand h1 span{color:var(--accent)}
+  .brand p{margin:5px 0 0;color:var(--muted);font:600 10.5px/1.4 var(--mono);letter-spacing:.9px;text-transform:uppercase}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{font:700 9.5px/1 var(--mono);letter-spacing:.5px;padding:8px 11px;border-radius:999px;border:1px solid rgba(105,192,255,.32);background:rgba(35,101,150,.22);color:#a6dcff;white-space:nowrap}
+  .pill.ok{border-color:rgba(99,224,143,.4);background:rgba(36,110,66,.25);color:#93edb3}
+  .pill.warn{border-color:rgba(255,209,102,.42);background:rgba(120,88,22,.28);color:#ffe09a}
+  .pill.danger{border-color:rgba(255,90,99,.45);background:rgba(120,30,38,.3);color:#ffabb0}
+  .pill.muted{border-color:var(--line2);background:rgba(20,25,35,.7);color:#9aa7ba}
+  /* grid */
+  .layout{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(300px,.95fr); gap:18px; align-items:start}
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .card{position:relative;background:linear-gradient(180deg,rgba(19,23,31,.96),rgba(12,15,21,.97));border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px 0}
+  .eyebrow{display:flex;align-items:center;gap:8px;font:700 10px/1 var(--mono);letter-spacing:1.3px;text-transform:uppercase;color:#7fc3ff}
+  .eyebrow::before{content:"";width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,#69c0ff,#9a7dff)}
+  .card-body{padding:14px 18px 18px}
+  /* version compare */
+  .vers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .ver{border:1px solid var(--line);border-radius:13px;background:rgba(11,14,20,.7);padding:14px 15px;min-width:0}
+  .ver .k{font:700 9.5px/1 var(--mono);letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ver .num{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.5px;color:#fff;margin-bottom:5px;font-variant-numeric:tabular-nums}
+  .ver.mod .num{color:#8fd4ff;text-shadow:0 0 22px rgba(105,192,255,.25)}
+  .ver .sub{font:500 10.5px/1.5 var(--mono);color:#94a2b6;word-break:break-word}
+  .ver .sub b{color:#dbe9f8;font-weight:700}
+  .ver .tiny{margin-top:9px;padding-top:9px;border-top:1px dashed #26303f;font:500 9.5px/1.55 var(--mono);color:#8492a6}
+  .ver .tiny b{color:#b9c9dc}
+  .match-strip{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(11,14,20,.6)}
+  .match-strip.ok{border-color:rgba(99,224,143,.32);background:rgba(28,74,48,.22)}
+  .match-strip.warn{border-color:rgba(255,209,102,.34);background:rgba(88,66,20,.2)}
+  .match-strip.danger{border-color:rgba(255,90,99,.36);background:rgba(88,26,32,.2)}
+  .match-strip.muted{border-color:var(--line)}
+  .match-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;font:800 15px/1 var(--mono);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
+  .match-strip.ok .match-ico{color:var(--ok)} .match-strip.warn .match-ico{color:var(--warn)} .match-strip.danger .match-ico{color:var(--danger)} .match-strip.muted .match-ico{color:#9aa7ba}
+  .match-txt b{display:block;font-size:13px;letter-spacing:.2px;color:#eef6ff;margin-bottom:3px}
+  .match-txt span{display:block;font-size:11.5px;line-height:1.55;color:#98a7ba}
+  .match-txt code{font:600 10.5px/1 var(--mono);color:#b9e0ff;background:#0f1722;border:1px solid #243247;border-radius:5px;padding:2px 5px}
+  .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+  .kv .cell{border:1px solid #222a37;border-radius:10px;background:rgba(15,19,26,.65);padding:10px 11px;min-width:0}
+  .kv .cell .l{font:700 8.5px/1 var(--mono);letter-spacing:.9px;color:#7f8da1;text-transform:uppercase;margin-bottom:6px}
+  .kv .cell .v{font:600 10.5px/1.45 var(--mono);color:#d8e6f5;word-break:break-all}
+  .hash{font:500 9.5px/1.5 var(--mono);color:#7d8da2;margin-top:11px;word-break:break-all;background:#0a0e14;border:1px solid #1e2632;border-radius:8px;padding:8px 10px}
+  .hash b{color:#9fb4ca}
+  /* action buttons */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{appearance:none;min-height:48px;border-radius:12px;border:1px solid #2c3748;background:linear-gradient(180deg,#182131,#121925);color:#e4effb;padding:10px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;transition:.16s ease;font-family:var(--sans)}
+  .btn:hover{border-color:#55749a;background:linear-gradient(180deg,#1d2a3d,#141e2d);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.55;cursor:progress;transform:none}
+  .btn .bt{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .btn .bt b{font-size:12.5px;letter-spacing:.2px}
+  .btn .bt small{font:500 9.5px/1.3 var(--mono);color:#8c9bb0}
+  .btn svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+  .btn.primary{border-color:#5dbcf3;background:linear-gradient(180deg,#2f9fdf,#1a6ba3);color:#f5fbff;box-shadow:0 8px 26px rgba(37,131,192,.28)}
+  .btn.primary:hover{background:linear-gradient(180deg,#42b2f1,#207dbb)}
+  .btn.primary .bt small{color:#d3efff}
+  .btn.accent{border-color:#9480f0;background:linear-gradient(180deg,#6a55c4,#47368f);color:#f7f4ff}
+  .btn.accent:hover{background:linear-gradient(180deg,#7c67d8,#5440a6)}
+  .btn.accent .bt small{color:#e2dbff}
+  .btn.wide{grid-column:1 / -1}
+  .btn.small{min-height:36px;padding:7px 11px;border-radius:9px}
+  .btn.small .bt b{font-size:11px} .btn.small .bt small{display:none}
+  .btn.small svg{width:16px;height:16px}
+  /* device */
+  .device{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;background:rgba(11,14,20,.68);padding:12px 13px}
+  .dev-dot{width:10px;height:10px;border-radius:50%;background:#55637a;box-shadow:0 0 0 4px rgba(85,99,122,.16);flex:0 0 auto}
+  .dev-dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(99,224,143,.15),0 0 14px rgba(99,224,143,.5)}
+  .dev-info{min-width:0;flex:1}
+  .dev-info b{display:block;font-size:12.5px;color:#edf5ff;margin-bottom:3px}
+  .dev-info small{display:block;font:500 9.8px/1.45 var(--mono);color:#8796aa;overflow-wrap:anywhere}
+  .dev-ver{font:700 10px/1.3 var(--mono);color:#a9dcff;text-align:right;white-space:nowrap}
+  .dev-ver span{display:block;color:#76859a;font-weight:500;font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px}
+  /* log / status */
+  .status-line{display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid #232c3a;background:#0b1017;font:500 10px/1.55 var(--mono);color:#9aa9bd;white-space:pre-wrap;word-break:break-word;min-height:40px}
+  .status-line.ok{color:#9dedbb;border-color:rgba(99,224,143,.3);background:rgba(25,66,43,.25)}
+  .status-line.err{color:#ffb0b5;border-color:rgba(255,90,99,.34);background:rgba(82,25,31,.25)}
+  .status-line.busy{color:#a9dcff;border-color:rgba(105,192,255,.3);background:rgba(25,58,88,.25)}
+  .spinner{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid rgba(140,190,255,.25);border-top-color:#7ecbff;animation:spin .7s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* notes */
+  .note{font-size:11.5px;line-height:1.65;color:#95a4b8;padding:11px 13px;border-left:2px solid #3a8fd1;background:rgba(30,58,88,.18);border-radius:0 10px 10px 0;margin:0 0 10px}
+  .note:last-child{margin-bottom:0}
+  .note b{color:#dbeafe}
+  .note.warn{border-left-color:#c99a2e;background:rgba(88,66,20,.18)}
+  .note.ok{border-left-color:#4fbf7a;background:rgba(28,74,48,.16)}
+  .note code{font:600 10px/1 var(--mono);color:#b9e0ff;background:#0f1722;border:1px solid #243247;border-radius:5px;padding:1px 4px}
+  /* fact list */
+  .facts{display:flex;flex-direction:column;gap:8px}
+  .fact{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid #202835;border-radius:10px;background:rgba(12,16,22,.62);font-size:11.5px;line-height:1.45}
+  .fact .fk{color:#8796aa}
+  .fact .fv{color:#dbe8f6;font-weight:600;text-align:right}
+  .fact .fv.ok{color:#8beaae} .fact .fv.warn{color:#ffe09a} .fact .fv.bad{color:#ffa7ad}
+  .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .link{display:inline-flex;align-items:center;gap:7px;font:700 9.5px/1 var(--mono);letter-spacing:.4px;color:#a9d8ff;text-decoration:none;border:1px solid #2a3d55;background:#101a27;border-radius:8px;padding:9px 11px;transition:.15s}
+  .link:hover{border-color:#5a89b8;color:#eaf6ff;background:#142335}
+  .link svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  footer{margin-top:22px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#637187;font:500 9.5px/1.5 var(--mono);letter-spacing:.3px}
+  footer b{color:#8fa5bc;font-weight:600}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.22s ease;background:#101a26;border:1px solid #3d5a7b;color:#e8f4ff;border-radius:12px;padding:11px 16px;font:600 11px/1.4 var(--mono);box-shadow:0 18px 50px rgba(0,0,0,.55);z-index:20;max-width:min(640px,90vw)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{border-color:#a34a52;color:#ffc2c6}
+  .toast.ok{border-color:#3f9563;color:#c9f7d9}
+  @media(max-width:960px){.layout{grid-template-columns:1fr}.wrap{padding:20px 16px 32px}}
+  @media(max-width:620px){.vers{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2.6 20 6v6.1c0 4.7-3.3 8-8 9.3-4.7-1.3-8-4.6-8-9.3V6l8-3.4Z"/><path d="m8.6 12.2 2.3 2.3 4.5-4.8"/></svg>
+      </div>
+      <div>
+        <h1>THE WARRR <span>//</span> Mod Launcher</h1>
+        <p>Left-hand OpenXR layer · version guard · ADB deploy</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="pill muted" id="clockPill">checking…</span>
+      <span class="pill" id="compatPill">version status</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <!-- version comparison -->
+      <section class="card">
+        <div class="card-head">
+          <div class="eyebrow">Game version vs mod support</div>
+          <button class="btn small" id="refreshBtn" title="Re-check itch.io and the local APK">
+            <span class="bt"><b>Refresh</b></span>
+            <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.4 6.3"/><path d="M20 4v7h-7"/></svg>
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="vers">
+            <div class="ver">
+              <div class="k"><span>Latest on itch.io</span><span class="pill muted" style="padding:5px 7px;font-size:8px" id="itchSource">live</span></div>
+              <div class="num" id="itchVer">–</div>
+              <div class="sub" id="itchSub">Checking itch.io…</div>
+              <div class="tiny" id="itchTiny">—</div>
+            </div>
+            <div class="ver mod">
+              <div class="k"><span>Mod supports</span><span class="pill ok" style="padding:5px 7px;font-size:8px">installed APK</span></div>
+              <div class="num" id="modVer">–</div>
+              <div class="sub" id="modSub">Reading local APK…</div>
+              <div class="tiny" id="modTiny">—</div>
+            </div>
+          </div>
+
+          <div class="match-strip muted" id="matchStrip">
+            <div class="match-ico" id="matchIco">…</div>
+            <div class="match-txt">
+              <b id="matchTitle">Comparing versions…</b>
+              <span id="matchText">Waiting for the itch.io page and local APK metadata.</span>
+            </div>
+          </div>
+
+          <div class="kv">
+            <div class="cell"><div class="l">Package</div><div class="v" id="kvPkg">–</div></div>
+            <div class="cell"><div class="l">Version code</div><div class="v" id="kvCode">–</div></div>
+            <div class="cell"><div class="l">OpenXR layer</div><div class="v" id="kvLayer">–</div></div>
+            <div class="cell"><div class="l">Static patches</div><div class="v" id="kvPatches">–</div></div>
+            <div class="cell"><div class="l">Mod APK size</div><div class="v" id="kvSize">–</div></div>
+            <div class="cell"><div class="l">Root required</div><div class="v" id="kvRoot">No</div></div>
+          </div>
+          <div class="hash" id="hashLine">SHA-256: –</div>
+        </div>
+      </section>
+
+      <!-- actions -->
+      <section class="card">
+        <div class="card-head"><div class="eyebrow">Deploy &amp; launch</div></div>
+        <div class="card-body">
+          <div class="actions">
+            <button class="btn primary wide" id="launchBtn">
+              <span class="bt"><b>Launch THE WARRR on Quest</b><small>ADB start · left-hand menu loads with the app</small></span>
+              <svg viewBox="0 0 24 24"><path d="M7 5.5v13l11-6.5-11-6.5Z"/></svg>
+            </button>
+            <button class="btn accent" id="installBtn">
+              <span class="bt"><b>Reinstall mod APK</b><small>adb install -r · keeps game data</small></span>
+              <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 20h15"/></svg>
+            </button>
+            <a class="btn" id="previewLink" href="/menu_preview/" target="_blank" rel="noopener" style="text-decoration:none">
+              <span class="bt"><b>Open menu preview</b><small>HTML mock of the left-hand ImGui overlay</small></span>
+              <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            </a>
+            <button class="btn" id="itchBtn">
+              <span class="bt"><b>Open itch.io page</b><small>Download the unmodified game APK</small></span>
+              <svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>
+            </button>
+          </div>
+          <div class="status-line" id="statusLine">Ready. Refresh checks the itch.io page live; Launch and Reinstall talk to the Quest over ADB.</div>
+        </div>
+      </section>
+
+      <!-- notes -->
+      <section class="card">
+        <div class="card-head"><div class="eyebrow">What the launcher checks</div></div>
+        <div class="card-body">
+          <p class="note"><b>Version guard:</b> the launcher reads the itch.io page and parses the actual uploaded APK filename (<code>THE WARRR x.y.apk</code>), then compares it with the <code>versionName</code> baked into <code>THE_WARRR_1.26_stealth.apk</code>. If the author uploads a new APK name, the badge turns amber/red so you don't join a room with a stale mod.</p>
+          <p class="note warn"><b>Static patches are version-specific:</b> the 21 IL2CPP byte patches were verified against <code>1.26</code> (versionCode 26). Running this APK against a newer game build is not possible without re-running <code>build_patch.py</code> on that build and re-checking the offsets.</p>
+          <p class="note"><b>Peer-side checks still exist:</b> local patches suppress your client's anti-cheat/telemetry and report calls, but other players' clients can still run <code>FairPlay::LookAround</code> and file manual reports. The stealth layer lowers the chance of detection; it is not a guarantee against public-room kicks.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <!-- device -->
+      <section class="card">
+        <div class="card-head"><div class="eyebrow">Quest device</div></div>
+        <div class="card-body">
+          <div class="device">
+            <span class="dev-dot" id="devDot"></span>
+            <div class="dev-info">
+              <b id="devName">Checking ADB…</b>
+              <small id="devSub">—</small>
+            </div>
+            <div class="dev-ver"><span>Installed</span><div id="devVer">–</div></div>
+          </div>
+          <div class="status-line" id="devNote" style="margin-top:10px">ADB status appears here.</div>
+        </div>
+      </section>
+
+      <!-- no root -->
+      <section class="card">
+        <div class="card-head"><div class="eyebrow">Root &amp; patch model</div></div>
+        <div class="card-body">
+          <div class="facts">
+            <div class="fact"><span class="fk">Mod APK on Quest</span><span class="fv ok">No root</span></div>
+            <div class="fact"><span class="fk">OpenXR layer loading</span><span class="fv">In-APK implicit layer</span></div>
+            <div class="fact"><span class="fk">Native patch script</span><span class="fv">PC-side, pre-sign</span></div>
+            <div class="fact"><span class="fk">Frida <code>hook.js</code></span><span class="fv warn">Optional · needs root/gadget</span></div>
+            <div class="fact"><span class="fk">Signature</span><span class="fv">APK Sig Scheme v3 (re-signed)</span></div>
+          </div>
+          <p class="note" style="margin-top:12px"><b>How no-root works:</b> <code>build_patch.py</code> modifies the APK's <code>libil2cpp.so</code> and adds <code>libwarrr_layer.so</code> plus <code>assets/openxr/1/api_layers/implicit.d/warrr_layer.json</code> on the PC, then zipaligns and re-signs. On the Quest, Android loads the layer when the app creates its OpenXR session. Nothing on the headset needs root, Magisk, or a system-wide install.</p>
+          <p class="note warn"><b>What would need root:</b> the optional Frida <code>hook.js</code> route (needs <code>frida-server</code> as root or a patched/gadget APK), or installing a layer globally under <code>/system</code>. Neither is used by this APK.</p>
+        </div>
+      </section>
+
+      <!-- ui theme -->
+      <section class="card">
+        <div class="card-head"><div class="eyebrow">UI theme</div></div>
+        <div class="card-body">
+          <p class="note"><b>Inspired by:</b> the dark ImGui/Vulkan overlay style from the Gilla OpenXR layer reference project, rebuilt as a custom VR theme: near-black glass panels, rounded corners, blue/cyan active controls with a violet secondary accent, mono-spaced uppercase section labels, and 4 large touch-free tabs sized for a left-grip panel at ~3792×1280 per-eye atlas resolution.</p>
+          <div class="links">
+            <a class="link" href="/menu_preview/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>Menu preview</a>
+            <a class="link" href="https://thugbabysef.itch.io/theneverendingwar" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>itch.io page</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span><b>THE WARRR 1.26</b> · OpenXR layer <b>XR_APILAYER_WARRR</b> · 4-tab left-hand ImGui menu</span>
+    <span id="footStamp">local launcher · 127.0.0.1</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>window.__INITIAL_STATUS__ = /*__INITIAL_STATUS__*/null;</script>
+<script>
+(function(){
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmtBytes = (n) => {
+    n = Number(n) || 0;
+    if (n <= 0) return "–";
+    const u = ["B","KB","MB","GB"]; let i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? n : n.toFixed(n >= 100 ? 0 : 1)) + " " + u[i];
+  };
+  let toastTimer = 0;
+  function toast(msg, kind) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (kind ? " " + kind : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = "toast"; }, 4200);
+  }
+  function setStatus(msg, kind) {
+    const el = $("statusLine");
+    el.className = "status-line" + (kind ? " " + kind : "");
+    el.innerHTML = msg;
+  }
+  function setBusy(btn, busy) { btn.disabled = !!busy; }
+
+  function render(data) {
+    const itch = data.itch || {};
+    const mod = data.mod || {};
+    const compat = data.compat || {};
+    const dev = data.device || {};
+    const up = itch.upload_version || null;
+    const page = itch.page_version || null;
+    const modVer = mod.version_name || "?";
+
+    $("clockPill").textContent = data.now || "checked";
+
+    // itch card
+    $("itchSource").textContent = itch.source === "cache" ? "cached" : "live";
+    $("itchVer").textContent = up ? up : (page ? page : "?");
+    let sub = "";
+    if (itch.upload_name) sub += "File: <b>" + esc(itch.upload_name) + "</b><br>";
+    if (page) sub += "Page title advertises: <b>" + esc(page) + "</b><br>";
+    if (itch.updated) sub += "Updated: <b>" + esc(itch.updated) + "</b>";
+    if (!sub) sub = itch.error ? ("itch.io check failed: " + esc(itch.error)) : "No upload found on page";
+    $("itchSub").innerHTML = sub;
+    let tiny = "";
+    if (itch.file_size) tiny += "Size: <b>" + esc(itch.file_size) + "</b> · ";
+    if (itch.upload_id) tiny += "Upload ID: <b>" + esc(itch.upload_id) + "</b> · ";
+    tiny += "Fetched: <b>" + esc(itch.fetched_at || "–") + "</b>";
+    $("itchTiny").innerHTML = tiny;
+
+    // mod card
+    $("modVer").textContent = modVer;
+    $("modSub").innerHTML = "<b>" + esc(mod.package || "com.sef.THEWARRR") + "</b> · versionCode <b>" + esc(mod.version_code) + "</b><br>Target: <b>THE WARRR " + esc(mod.target || "1.26") + "</b> · " + esc(mod.patches || 21) + " static patches";
+    $("modTiny").innerHTML = "Layer: <b>" + esc(mod.layer || "XR_APILAYER_WARRR") + "</b><br>APK: <b>" + esc((mod.path || "").split("/").pop()) + "</b>";
+
+    // verdict strip
+    const strip = $("matchStrip"), ico = $("matchIco"), title = $("matchTitle"), text = $("matchText"), pill = $("compatPill");
+    strip.className = "match-strip"; pill.className = "pill";
+    if (!up) {
+      strip.classList.add("muted"); ico.textContent = "?"; title.textContent = "Could not determine the latest APK version";
+      text.innerHTML = itch.error ? ("itch.io fetch error: " + esc(itch.error)) : "The page did not include a parseable APK filename.";
+      pill.textContent = "version unknown"; pill.classList.add("muted");
+    } else if (compat.upload_vs_mod === "match") {
+      if (page && page !== up) {
+        strip.classList.add("warn"); ico.textContent = "!";
+        title.textContent = "Actual download matches (1.26) — page title says " + page;
+        text.innerHTML = "Latest upload is <code>" + esc(itch.upload_name || ("THE WARRR " + up + ".apk")) + "</code>, which matches the mod's <code>" + esc(modVer) + "</code>. The page title advertises <code>" + esc(page) + "</code>, which looks like a typo or an announced build that is not uploaded yet. Re-check before installing a new APK.";
+        pill.textContent = "match · title says " + page; pill.classList.add("warn");
+      } else {
+        strip.classList.add("ok"); ico.textContent = "✓";
+        title.textContent = "Mod matches the latest game upload (" + up + ")";
+        text.innerHTML = "Latest upload <code>" + esc(itch.upload_name || ("THE WARRR " + up + ".apk")) + "</code> matches the mod target <code>" + esc(modVer) + "</code>. You are clear to launch.";
+        pill.textContent = "up to date · " + up; pill.classList.add("ok");
+      }
+    } else {
+      strip.classList.add("danger"); ico.textContent = "!";
+      title.textContent = "Version mismatch — game is " + up + ", mod targets " + modVer;
+      text.innerHTML = "itch.io now serves <code>" + esc(itch.upload_name || ("THE WARRR " + up + ".apk")) + "</code>, but this APK was built for <code>" + esc(modVer) + "</code>. Download the new APK, re-run <code>build_patch.py</code>, rebuild the layer against the new <code>libil2cpp.so</code>, and reinstall.";
+      pill.textContent = "mismatch · rebuild needed"; pill.classList.add("danger");
+    }
+
+    // kv
+    $("kvPkg").textContent = mod.package || "–";
+    $("kvCode").textContent = mod.version_code != null ? mod.version_code : "–";
+    $("kvLayer").textContent = mod.layer || "–";
+    $("kvPatches").textContent = (mod.patches || 21) + " verified";
+    $("kvSize").textContent = fmtBytes(mod.size);
+    $("kvRoot").textContent = mod.root_required ? "Yes" : "No";
+    $("hashLine").innerHTML = "<b>SHA-256:</b> " + esc(mod.sha256 || "APK missing");
+    $("footStamp").textContent = "checked " + (data.now || "") + " · 127.0.0.1";
+
+    // device
+    const dot = $("devDot");
+    if (dev.connected) {
+      dot.classList.add("on");
+      $("devName").textContent = (dev.model || "Android device") + " · ADB connected";
+      $("devSub").textContent = "serial " + (dev.serial || "–") + " · " + (dev.installed ? "package installed" : "package not installed");
+      $("devVer").textContent = dev.installed ? (dev.version || "installed") : "not installed";
+      $("devNote").className = "status-line ok";
+      $("devNote").textContent = "ADB link ready. Launch starts the VR activity; Reinstall pushes the mod APK with adb install -r.";
+    } else {
+      dot.classList.remove("on");
+      $("devName").textContent = "No Quest connected";
+      $("devSub").textContent = "Connect USB, enable Developer Mode + USB debugging, accept the RSA prompt.";
+      $("devVer").textContent = "–";
+      $("devNote").className = "status-line";
+      $("devNote").textContent = "Version checking works without a headset. Launch / Reinstall need ADB (USB or wireless adb).";
+    }
+  }
+
+  async function load(force) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 35000);
+    try {
+      const r = await fetch("/api/status" + (force ? "?force=1" : ""), { signal: ctrl.signal, cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || ("HTTP " + r.status));
+      render(data);
+    } catch (e) {
+      $("itchSub").innerHTML = "Failed to load status: " + esc(e.message || e);
+      $("matchStrip").className = "match-strip danger";
+      $("matchIco").textContent = "!";
+      $("matchTitle").textContent = "Launcher backend not responding";
+      $("matchText").innerHTML = "Start it with <code>python3 mod/launcher/launcher.py</code> and reload this page.";
+      $("compatPill").textContent = "backend offline"; $("compatPill").className = "pill danger";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function postAction(path, busyBtn, busyMsg, okMsg) {
+    setBusy(busyBtn, true);
+    setStatus('<span class="spinner"></span>' + busyMsg, "busy");
+    try {
+      const r = await fetch(path, { method: "POST" });
+      const data = await r.json();
+      if (data.ok) {
+        const extra = data.pid ? (" · pid " + data.pid) : "";
+        setStatus("✓ " + okMsg + extra, "ok");
+        toast(okMsg + extra, "ok");
+      } else {
+        const msg = data.error || data.output || "Action failed";
+        const hint = data.hint ? ("\n" + data.hint) : "";
+        setStatus("✗ " + esc(msg) + esc(hint), "err");
+        toast(msg, "err");
+      }
+    } catch (e) {
+      setStatus("✗ Request failed: " + esc(e.message || e), "err");
+      toast("Request failed", "err");
+    } finally {
+      setBusy(busyBtn, false);
+    }
+  }
+
+  $("refreshBtn").addEventListener("click", async () => {
+    const b = $("refreshBtn"); setBusy(b, true);
+    try { await load(true); toast("Version check refreshed", "ok"); }
+    finally { setBusy(b, false); }
+  });
+  $("launchBtn").addEventListener("click", () => postAction("/api/launch", $("launchBtn"), "Sending launch intent to the Quest…", "THE WARRR launched on Quest"));
+  $("installBtn").addEventListener("click", () => postAction("/api/install", $("installBtn"), "Installing mod APK over ADB (240 MB, this can take a minute)…", "Mod APK installed"));
+  $("itchBtn").addEventListener("click", () => {
+    const url = "https://thugbabysef.itch.io/theneverendingwar";
+    window.open(url, "_blank", "noopener");
+  });
+  $("previewLink").addEventListener("click", (e) => {
+    // same-origin /menu_preview/ works through the launcher; keep default navigation
+  });
+
+  if (window.__INITIAL_STATUS__) {
+    render(window.__INITIAL_STATUS__);
+  } else {
+    load(false);
+  }
+})();
+</script>
+</body>
+</html>

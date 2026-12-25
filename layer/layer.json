@@ -1,0 +1,15 @@
+{
+  "file_format_version": "1.0.0",
+  "api_layer": {
+    "name": "XR_APILAYER_WARRR",
+    "library_path": "libwarrr_layer.so",
+    "api_version": "1.0",
+    "implementation_version": "1",
+    "description": "THE WARRR overlay",
+    "disable_environment": "XR_WARRR_DISABLE",
+    "functions": {
+      "xrGetInstanceProcAddr": "xrGetInstanceProcAddr",
+      "xrCreateApiLayerInstance": "xrCreateApiLayerInstance"
+    }
+  }
+}

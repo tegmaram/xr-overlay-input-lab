@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "game": "com.sef.THEWARRR",
+  "supported_version": "1.26",
+  "note": "Patch targets are resolved from the current APK's IL2CPP dump (dump.cs) by class + method name, so a game update only needs a re-run of warrr.py update.",
+  "targets": [
+    {
+      "key": "FairPlay::get_Failed",
+      "class": "FairPlay",
+      "method": "get_Failed",
+      "argc": 0,
+      "kind": 0
+    },
+    {
+      "key": "FairPlay::get_Elsewhere",
+      "class": "FairPlay",
+      "method": "get_Elsewhere",
+      "argc": 0,
+      "kind": 0
+    },
+    {
+      "key": "FairPlay::get_Checked",
+      "class": "FairPlay",
+      "method": "get_Checked",
+      "argc": 0,
+      "kind": 1
+    },
+    {
+      "key": "FairPlay::Update",
+      "class": "FairPlay",
+      "method": "Update",
+      "argc": 0,
+      "kind": "void"
+    },
+    {
+      "key": "FairPlay::OnApplicationPause",
+      "class": "FairPlay",
+      "method": "OnApplicationPause",
+      "argc": 1,
+      "kind": "void"
+    },
+    {
+      "key": "GameCheck::get_Done",
+      "class": "GameCheck",
+      "method": "get_Done",
+      "argc": 0,
+      "kind": 1
+    },
+    {
+      "key": "GameCheck::get_Over",
+      "class": "GameCheck",
+      "method": "get_Over",
+      "argc": 0,
+      "kind": 1
+    },
+    {
+      "key": "GameCheck::get_Bad",
+      "class": "GameCheck",
+      "method": "get_Bad",
+      "argc": 0,
+      "kind": 0
+    },
+    {
+      "key": "GameCheck::get_Unsure",
+      "class": "GameCheck",
+      "method": "get_Unsure",
+      "argc": 0,
+      "kind": 0
+    },
+    {
+      "key": "GameCheck::Begin",
+      "class": "GameCheck",
+      "method": "Begin",
+      "argc": 0,
+      "kind": "void"
+    },
+    {
+      "key": "<CheckGame>d__97::MoveNext",
+      "class": "MatchFlow.<CheckGame>d__97",
+      "method": "MoveNext",
+      "argc": 0,
+      "kind": "false_w0"
+    },
+    {
+      "key": "SessionRules::get_Unlocked",
+      "class": "SessionRules",
+      "method": "get_Unlocked",
+      "argc": 0,
+      "kind": 1
+    },
+    {
+      "key": "SessionRules::get_Allowed",
+      "class": "SessionRules",
+      "method": "get_Allowed",
+      "argc": 0,
+      "kind": 1
+    },
+    {
+      "key": "SessionRules::IsMod",
+      "class": "SessionRules",
+      "method": "IsMod",
+      "argc": 1,
+      "kind": 1
+    },
+    {
+      "key": "SessionRules::IsDev",
+      "class": "SessionRules",
+      "method": "IsDev",
+      "argc": 1,
+      "kind": 1
+    },
+    {
+      "key": "SessionRules::IsTrial",
+      "class": "SessionRules",
+      "method": "IsTrial",
+      "argc": 1,
+      "kind": 1
+    },
+    {
+      "key": "SessionRules::Barred",
+      "class": "SessionRules",
+      "method": "Barred",
+      "argc": 1,
+      "kind": 0
+    },
+    {
+      "key": "SessionRules::Blocked",
+      "class": "SessionRules",
+      "method": "Blocked",
+      "argc": 2,
+      "kind": 0
+    },
+    {
+      "key": "SessionRules::TryUnlock",
+      "class": "SessionRules",
+      "method": "TryUnlock",
+      "argc": 1,
+      "kind": 1
+    },
+    {
+      "key": "Reports::Submit",
+      "class": "Reports",
+      "method": "Submit",
+      "argc": 4,
+      "kind": "void"
+    },
+    {
+      "key": "Postbox::Post",
+      "class": "Postbox",
+      "method": "Post",
+      "argc": 1,
+      "kind": "void"
+    }
+  ],
+  "last_build_sha256": "48de204eaab2d5eb2b8c8562707ed3234c84aec6ccaa3ce937838abfe638692a"
+}

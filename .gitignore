@@ -1,0 +1,23 @@
+# Build artifacts / huge local files (recreated by ./setup.sh)
+*.apk
+*.idsig
+*.keystore
+*.log
+__pycache__/
+*.pyc
+layer/build/
+meta/
+downloads/
+menu_preview/
+tools/il2cppdumper/dump.cs
+tools/il2cppdumper/script.json
+tools/il2cppdumper/il2cpp.h
+tools/il2cppdumper/stringliteral.json
+tools/il2cppdumper/DummyDll/
+build_info.json
+resolved_patches.json
+itch_cache.json
+
+# OS / editor
+.DS_Store
+*.swp
