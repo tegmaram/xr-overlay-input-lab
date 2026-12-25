@@ -159,6 +159,11 @@ def find_build_tools(auto=True):
     w = shutil.which("zipalign")
     if w:
         cands.append(str(Path(w).resolve().parent))
+    # Optional pre-existing local SDK (if present); otherwise auto-downloaded.
+    legacy_bt = Path("/home/erik/Documents/gilla/toolchain/android/sdk/build-tools")
+    if legacy_bt.exists():
+        for ver in sorted(legacy_bt.iterdir(), reverse=True):
+            cands.append(str(ver))
     cands += [str(TOOLS / "build-tools"), str(TOOLS / "android" / "build-tools")]
     for c in cands:
         d = _search_build_tools(c)
