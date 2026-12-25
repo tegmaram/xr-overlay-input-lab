@@ -805,8 +805,9 @@ bool raycast_unity(WarrrVec3 origin, WarrrVec3 dir, float maxDist, WarrrVec3* ou
 }
 
 bool init_bridge() {
-    if (ctx.tried) return ctx.ok;
-    ctx.tried = true;
+    if (ctx.ok) return true;
+    static int attempts = 0;
+    if (++attempts > 12) return false;
     if (!resolve_api()) { login("resolve_api failed"); return false; }
     void* domain = api.domain_get();
     if (!domain) { login("no domain"); return false; }
@@ -1006,6 +1007,7 @@ bool init_bridge() {
           ctx.m_gun_shoot, ctx.m_gun_refill, ctx.m_wn_damage, ctx.m_wn_heal, ctx.m_wn_mend, ctx.m_wn_blast,
           ctx.m_wn_fry, ctx.m_jumpscare_send, ctx.m_smite_call, ctx.m_gift_send, ctx.m_goto, ctx.m_bring,
           ctx.m_mt_fly, ctx.m_god_toggle, ctx.m_teams_choose);
+    ctx.tried = true;
     return ctx.ok;
 }
 
@@ -1968,11 +1970,14 @@ void update_misc_mods() {
 
 } // namespace
 
-void warrr_bridge_tick() {
-    if (!init_bridge()) {
-        snprintf(g_bridge_frame.status, sizeof(g_bridge_frame.status), "IL2CPP bridge not ready");
-        return;
-    }
+namespace {
+bool g_bridge_ready = false;
+bool g_main_hook_installed = false;
+bool g_in_bridge_tick = false;
+void* g_player_update_orig = nullptr;
+
+void bridge_tick_main() {
+    if (!g_bridge_ready) return;
     g_bridge_frame.bridge_up = true;
     update_local();
     collect_targets();
@@ -1985,7 +1990,7 @@ void warrr_bridge_tick() {
              g_bridge_frame.target_count, g_bridge_frame.item_count);
     static int frames = 0;
     if ((frames++ % 360) == 0) {
-        login("tick: cam=%d targets=%d local_hp=%.0f team=%d aim=%d(%s %.1f) spawn=%d items=%d",
+        login("tick(main): cam=%d targets=%d local_hp=%.0f team=%d aim=%d(%s %.1f) spawn=%d items=%d",
               (int)g_bridge_frame.has_camera, g_bridge_frame.target_count,
               g_bridge_frame.local_health, g_bridge_frame.local_team,
               (int)g_bridge_frame.aim_active, g_bridge_frame.aim_name, g_bridge_frame.aim_angle,
@@ -2010,4 +2015,54 @@ void warrr_bridge_tick() {
         else if (g_bridge_frame.room_status[0])
             set_last_action("Room: %s", g_bridge_frame.room_status);
     }
+}
+
+// Runs on Unity's MAIN thread because it replaces Player.Update (a Unity
+// message invoked by the engine on the main thread).
+void player_update_hook(void* self) {
+    if (g_player_update_orig) ((void (*)(void*))g_player_update_orig)(self);
+    if (g_in_bridge_tick) return;
+    g_in_bridge_tick = true;
+    static int hook_logs = 0;
+    if (hook_logs == 0) { hook_logs++; login("main-thread hook: Player.Update -> bridge tick active"); }
+    bridge_tick_main();
+    g_in_bridge_tick = false;
+}
+} // namespace
+
+bool warrr_bridge_install_main_thread_hook() {
+    if (g_main_hook_installed) return true;
+    if (!init_bridge()) {
+        snprintf(g_bridge_frame.status, sizeof(g_bridge_frame.status), "IL2CPP bridge not ready");
+        return false;
+    }
+    g_bridge_ready = true;
+    // IL2CPP v108 MethodInfo: [0] methodPointer, [1] virtualMethodPointer.
+    void* mi = find_method(ctx.cls_player, "Update", 0);
+    if (mi) {
+        void** h = (void**)mi;
+        void* orig = h[0] ? h[0] : h[1];
+        if (orig) {
+            g_player_update_orig = orig;
+            h[0] = (void*)&player_update_hook;
+            h[1] = (void*)&player_update_hook;
+            g_main_hook_installed = true;
+            g_bridge_frame.bridge_up = true;
+            login("main-thread hook installed: Player.Update mi=%p orig=%p hook=%p",
+                  mi, orig, (void*)&player_update_hook);
+            static bool first_tick_log = true;
+            if (first_tick_log) {
+                first_tick_log = false;
+                login("main-thread hook waiting for next Player.Update ...");
+            }
+            return true;
+        }
+    }
+    login("main-thread hook FAILED: Player.Update mi=%p", mi);
+    return false;
+}
+
+void warrr_bridge_tick() {
+    // Legacy entry point: never call Unity APIs from the OpenXR render thread.
+    // The layer calls warrr_bridge_install_main_thread_hook() instead.
 }

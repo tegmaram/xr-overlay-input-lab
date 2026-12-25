@@ -359,6 +359,9 @@ static XrResult warrr_xrCreateSession(XrInstance instance, const XrSessionCreate
     if (g_state.vulkanBinding && g_state.vkDevice != VK_NULL_HANDLE) {
         if (!warrr_render_init()) warrr_log("render init failed - overlay disabled");
     }
+    // xrCreateSession runs on Unity's main thread: install the main-thread
+    // bridge hook here when possible (xrEndFrame fallback runs on render thread).
+    warrr_bridge_install_main_thread_hook();
     return res;  // Never fail the app's session because of the overlay.
 }
 
@@ -637,7 +640,10 @@ static XrResult warrr_xrEndFrame(XrSession session, const XrFrameEndInfo* info) 
         }
         g_mod_state.hold_down = g_trigger_down && !g_ui_hover;
         g_mod_state.resolve_modes();
-        warrr_bridge_tick();
+        // IMPORTANT: xrEndFrame runs on Unity's render thread (Thread-N), NOT
+        // the Unity main thread. All IL2CPP/Unity API calls must happen from
+        // the main-thread hook installed here (Player.Update wrapper).
+        warrr_bridge_install_main_thread_hook();
         g_mod_state.panel_visible = true;
         warrr_render_frame(g_state.predictedDisplayTime);
     }

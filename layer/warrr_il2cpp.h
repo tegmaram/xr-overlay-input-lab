@@ -83,5 +83,9 @@ struct WarrrBridgeFrame {
 
 extern WarrrBridgeFrame g_bridge_frame;
 
-// Called once per OpenXR frame (after render_frame has updated UI state).
+// Installs a Unity main-thread hook (Player.Update) and runs the IL2CPP bridge
+// there. Call once per OpenXR frame; returns quickly once installed.
+bool warrr_bridge_install_main_thread_hook();
+
+// Kept for compatibility; the layer now ticks from the main-thread hook.
 void warrr_bridge_tick();

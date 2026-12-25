@@ -933,6 +933,7 @@ static void draw_ui(float width, float height) {
                     if (g_bridge_frame.room_status[0])
                         ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "STATUS: %s", g_bridge_frame.room_status);
                     ImGui::TextColored(ImVec4(0.80f, 0.93f, 0.82f, 1.0f), "ENTER CODE: %s", codeInput[0] ? codeInput : "_");
+                    ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Point + trigger the keys, then press ENTER / JOIN. Physical keyboard Enter is not read by the game.");
                     ImGui::PopFont();
                 }
                 static const char* kLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -958,7 +959,7 @@ static void draw_ui(float width, float height) {
                 }
                 ImGui::SameLine(0.0f, 8.0f);
                 if (min_button("CLEAR", bw, 34.0f)) codeInput[0] = 0;
-                if (min_button("JOIN PRIVATE ROOM", cw, 38.0f, MB_BLUE)) {
+                if (min_button("ENTER / JOIN PRIVATE ROOM", cw, 38.0f, MB_BLUE)) {
                     memset(g_mod_state.join_code, 0, sizeof(g_mod_state.join_code));
                     snprintf(g_mod_state.join_code, sizeof(g_mod_state.join_code), "%s", codeInput);
                     g_mod_state.req_join_code = 1;
