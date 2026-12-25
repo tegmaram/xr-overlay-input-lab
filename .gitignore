@@ -1,3 +1,4 @@
+.tools/
 # Build artifacts / huge local files (recreated by ./setup.sh)
 *.apk
 *.idsig

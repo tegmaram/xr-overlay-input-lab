@@ -22,7 +22,15 @@ ACTIVITY = "com.unity3d.player.UnityPlayerGameActivity"
 MOD_TARGET = "1.26"
 MOD_VERSION_CODE = 26
 LAYER_NAME = "XR_APILAYER_WARRR"
-AAPT = "/home/erik/Documents/gilla/toolchain/android/sdk/build-tools/34.0.0/aapt"
+# Locate aapt portably (PATH / ANDROID_HOME / .tools bootstrap).
+try:
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    import tools_boot as _tb
+    AAPT = _tb.find_sdk_tool("aapt", auto=False) or "aapt"
+except Exception:
+    import shutil as _sh
+    AAPT = _sh.which("aapt") or "aapt"
 
 _state_lock = threading.Lock()
 _apk_info_cache = None

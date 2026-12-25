@@ -27,9 +27,19 @@ GAME_URL = "https://thugbabysef.itch.io/theneverendingwar"
 FORCE = os.environ.get("WARRR_LATEST_FORCE") == "1"
 NO_DOWNLOAD = os.environ.get("WARRR_LATEST_NO_DOWNLOAD") == "1"
 
-# Supported version from patch_targets.json (fallback build_info.json / 1.26)
-supported = None
+# Keep patch_targets fresh from the public repo (falls back to local copy offline).
 tp = ROOT / "patch_targets.json"
+try:
+    req = urllib.request.Request("https://raw.githubusercontent.com/tegmaram/xr-overlay-input-lab/main/patch_targets.json",
+                                 headers={"User-Agent": "Mozilla/5.0 (XR-Overlay-Lab latest.sh)"})
+    fresh = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
+    json.loads(fresh)
+    if not tp.exists() or tp.read_text() != fresh:
+        tp.write_text(fresh)
+        print("[latest] refreshed patch_targets.json from repo")
+except Exception:
+    pass
+supported = None
 if tp.exists():
     try:
         supported = json.loads(tp.read_text()).get("supported_version")

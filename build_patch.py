@@ -43,34 +43,24 @@ LEGACY_126 = [
 ]
 
 
+try:
+    import tools_boot
+except Exception:  # pragma: no cover
+    tools_boot = None
+
+
 def env_with_java():
-    e = os.environ.copy()
-    jh = e.get("JAVA_HOME") or "/home/erik/Documents/gilla/toolchain/jdk/jdk-21.0.13.1+2"
-    if os.path.isdir(jh):
-        e["JAVA_HOME"] = jh
-        e["PATH"] = os.path.join(jh, "bin") + os.pathsep + e.get("PATH", "")
-    return e
+    if tools_boot:
+        return tools_boot.java_env()
+    return os.environ.copy()
 
 
 def find_sdk_tool(name, env=None):
-    """Locate aapt/zipalign/apksigner inside ANDROID_HOME / common toolchains."""
-    cands = []
-    for base in [(env or os.environ).get("ANDROID_HOME"), (env or os.environ).get("ANDROID_SDK_ROOT"),
-                 "/home/erik/Documents/gilla/toolchain/android/sdk"]:
-        if base:
-            cands.append(os.path.join(base, "build-tools", "34.0.0", name))
-            cands.append(os.path.join(base, "build-tools", "35.0.0", name))
-            bt = os.path.join(base, "build-tools")
-            if os.path.isdir(bt):
-                for ver in sorted(os.listdir(bt), reverse=True):
-                    cands.append(os.path.join(bt, ver, name))
-    which = shutil.which(name)
-    if which:
-        return which
-    for c in cands:
-        if os.path.exists(c):
-            return c
-    return name
+    """Locate aapt/zipalign/apksigner, auto-downloading build-tools if needed."""
+    if tools_boot:
+        return tools_boot.find_sdk_tool(name, auto=True)
+    w = shutil.which(name)
+    return w or name
 
 
 def parse_dump_rvas(dump_path):

@@ -25,8 +25,10 @@ obtained APK.
 
 ## Quick start
 
-Requirements on Linux: Python 3.10+, `git`, `adb` (optional), .NET 8+ runtime, Android SDK
-build-tools 34, Android NDK r27c. `python3 warrr.py doctor` checks all of them.
+Requirements: Python 3.10+ on Linux and internet access. Everything else — JDK 21, Android
+build-tools 34, Android NDK r27c, .NET 8 runtime and the upstream APK — is auto-detected or
+downloaded once into `./.tools/` and `./temp/`. No manual setup is required. `adb` is optional
+(only used to install on a connected Quest).
 
 ```bash
 cd mod

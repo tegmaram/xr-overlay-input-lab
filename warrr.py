@@ -20,9 +20,10 @@ WORKSPACE = ROOT.parent
 META = ROOT / "meta"
 DUMP = META / "dump" / "dump.cs"
 TOOL = ROOT / "tools" / "il2cppdumper"
-DOWNLOADS = ROOT / "downloads"
+DOWNLOADS = ROOT / "temp"
 LAUNCHER = ROOT / "launcher" / "launcher.py"
 BUILD_INFO = ROOT / "build_info.json"
+TOOLKIT_REPO_RAW = "https://raw.githubusercontent.com/tegmaram/xr-overlay-input-lab/main"
 GAME_URL = "https://thugbabysef.itch.io/theneverendingwar"
 PACKAGE = "com.sef.THEWARRR"
 LIB_ENTRY = "lib/arm64-v8a/libil2cpp.so"
@@ -34,6 +35,7 @@ NDK_DEFAULT = "/home/erik/Documents/gilla/toolchain/android/ndk"
 
 sys.path.insert(0, str(ROOT))
 import build_patch  # noqa: E402
+import tools_boot  # noqa: E402
 
 
 def utcnow():
@@ -137,59 +139,24 @@ def download_original(itch, force=False):
 # ---------------------------------------------------------------------------
 # Toolchain discovery
 # ---------------------------------------------------------------------------
-def find_dotnet():
-    cands = [os.environ.get("DOTNET"), shutil.which("dotnet"),
-             "/home/erik/.local/share/Steam/steamapps/common/sbox/bin/dotnet/dotnet",
-             str(Path.home() / ".dotnet" / "dotnet")]
-    for c in cands:
-        if c and os.path.exists(c):
-            return c
-    return None
+def find_dotnet(auto=False):
+    return tools_boot.find_dotnet(auto=auto)
 
 
-def find_ndk_bin():
-    if os.environ.get("WARRR_NDK_BIN"):
-        return os.environ["WARRR_NDK_BIN"]
-    roots = [os.environ.get("ANDROID_NDK_HOME"), os.environ.get("ANDROID_NDK_ROOT"),
-             os.environ.get("ANDROID_NDK"), NDK_DEFAULT]
-    sdk = os.environ.get("ANDROID_HOME") or SDK_DEFAULT
-    if os.path.isdir(os.path.join(sdk, "ndk")):
-        for v in sorted(os.listdir(os.path.join(sdk, "ndk")), reverse=True):
-            roots.append(os.path.join(sdk, "ndk", v))
-    for r in roots:
-        if not r:
-            continue
-        for pre in ["toolchains/llvm/prebuilt/linux-x86_64/bin", "toolchains/llvm/prebuilt/linux-aarch64/bin"]:
-            p = os.path.join(r, pre)
-            if os.path.exists(os.path.join(p, "aarch64-linux-android29-clang++")):
-                return p
-    return None
+def find_ndk_bin(auto=True):
+    return tools_boot.find_ndk_bin(auto=auto)
 
 
-def find_sdk_tool(name):
-    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or SDK_DEFAULT
-    return build_patch.find_sdk_tool(name, {**os.environ, "ANDROID_HOME": sdk})
+def find_sdk_tool(name, auto=True):
+    return tools_boot.find_sdk_tool(name, auto=auto)
 
 
-def find_jdk():
-    jh = os.environ.get("JAVA_HOME")
-    if jh and os.path.exists(os.path.join(jh, "bin", "java")):
-        return jh
-    if os.path.exists(os.path.join(JDK_DEFAULT, "bin", "java")):
-        return JDK_DEFAULT
-    return None
+def find_jdk(auto=False):
+    return tools_boot.find_java_home(auto=auto)
 
 
 def ensure_dotnet():
-    d = find_dotnet()
-    if d:
-        return d
-    print("[tool] dotnet not found; installing .NET 8 runtime to ~/.dotnet ...")
-    install = "/tmp/dotnet-install.sh"
-    urllib.request.urlretrieve("https://dot.net/v1/dotnet-install.sh", install)
-    os.chmod(install, 0o755)
-    run(["bash", install, "--channel", "8.0", "--install-dir", str(Path.home() / ".dotnet")], check=True, capture=False)
-    return find_dotnet()
+    return tools_boot.find_dotnet(auto=True)
 
 
 # ---------------------------------------------------------------------------
@@ -305,16 +272,6 @@ def update_build_info(itch, src_apk, patch_count):
         "layer": "XR_APILAYER_WARRR",
     }
     BUILD_INFO.write_text(json.dumps(info, indent=2))
-    # Keep patch_targets.json supported_version in sync with what we built.
-    tp = ROOT / "patch_targets.json"
-    if tp.exists():
-        try:
-            d = json.loads(tp.read_text())
-            d["supported_version"] = info["game_version"]
-            d["last_build_sha256"] = info["apk_sha256"]
-            tp.write_text(json.dumps(d, indent=2))
-        except Exception:
-            pass
     print(f"[web] updated {BUILD_INFO.name}: v{info['game_version']} · {patch_count} patches · {info['built_at']}")
     return info
 
@@ -363,6 +320,36 @@ def serve(port=8090):
 # ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
+def self_update():
+    """Refresh this toolkit from the public repo (git pull if cloned + patch_targets raw)."""
+    if (ROOT / ".git").exists() and shutil.which("git"):
+        try:
+            p = run(["git", "-C", str(ROOT), "pull", "--ff-only"], timeout=40)
+            if p.returncode == 0:
+                first = (p.stdout or "").strip().splitlines()[0] if (p.stdout or "").strip() else "up to date"
+                print(f"[self-update] git pull: {first}")
+            else:
+                print("[self-update] git pull skipped (local changes or no upstream)")
+        except Exception as e:
+            print(f"[self-update] git pull skipped: {e}")
+    try:
+        url = TOOLKIT_REPO_RAW + "/patch_targets.json"
+        req = urllib.request.Request(url, headers={"User-Agent": "XR-Overlay-Lab self-update"})
+        data = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
+        parsed = json.loads(data)
+        if not parsed.get("targets"):
+            raise RuntimeError("empty targets")
+        local = ROOT / "patch_targets.json"
+        cur = local.read_text() if local.exists() else ""
+        if cur != data:
+            local.write_text(data)
+            print(f"[self-update] refreshed patch_targets.json from repo ({len(parsed['targets'])} targets)")
+        else:
+            print("[self-update] patch_targets.json already current")
+    except Exception as e:
+        print(f"[self-update] repo fetch skipped ({e}); using local patch_targets.json")
+
+
 def cmd_check(_args):
     itch, _ = fetch_itch()
     targets = json.loads((ROOT / "patch_targets.json").read_text())
@@ -374,11 +361,16 @@ def cmd_check(_args):
 
 
 def cmd_update(args):
+    global OUT_APK
+    if not args.no_self_update:
+        self_update()
     itch, _ = fetch_itch()
     print(f"[itch] title={itch.get('title')!r} upload={itch.get('upload_name')!r} "
           f"upload_version={itch.get('upload_version')} page_version={itch.get('page_version')} updated={itch.get('updated')}")
     if not itch.get("upload_name"):
         raise RuntimeError("Could not parse itch.io upload")
+    ver = itch.get("upload_version") or "1.26"
+    OUT_APK = ROOT / f"THE_WARRR_{ver}_stealth.apk"
     src = download_original(itch, force=args.force_download)
     extract_meta(src)
     run_dumper()
@@ -393,6 +385,9 @@ def cmd_update(args):
 
 
 def cmd_build(args):
+    global OUT_APK
+    if not args.no_self_update:
+        self_update()
     itch = {"title": None, "upload_name": None, "page_version": None, "upload_version": None, "updated": None}
     try:
         itch, _ = fetch_itch()
@@ -400,6 +395,7 @@ def cmd_build(args):
         print(f"[warn] itch check failed: {e}")
     targets = json.loads((ROOT / "patch_targets.json").read_text())
     ver = targets.get("supported_version", "1.26")
+    OUT_APK = ROOT / f"THE_WARRR_{ver}_stealth.apk"
     cands = [WORKSPACE / f"THE WARRR {ver}.apk"] + sorted(DOWNLOADS.glob("THE WARRR *.apk"))
     src = next((c for c in cands if c.exists()), None)
     if not src:
@@ -431,23 +427,25 @@ def cmd_serve(args):
 def cmd_doctor(_args):
     ok = True
     rows = []
-    def chk(name, val, hint):
+    def chk(name, val, hint, required=True):
         nonlocal ok
-        rows.append((name, val or "MISSING", bool(val)))
-        if not val:
+        good = bool(val)
+        if not good and required:
             ok = False
+        state = "ok" if good else ("auto" if not required else "!!")
+        rows.append((name, val or ("will auto-download" if not required else "MISSING"), state))
     chk("python3", sys.executable, "")
-    chk("dotnet", find_dotnet(), "install .NET 8 or edit DOTNET path")
-    chk("NDK", find_ndk_bin(), "set ANDROID_NDK_HOME / WARRR_NDK_BIN")
-    chk("zipalign", find_sdk_tool("zipalign"), "set ANDROID_HOME")
-    chk("apksigner", find_sdk_tool("apksigner"), "set ANDROID_HOME")
-    chk("aapt", find_sdk_tool("aapt"), "set ANDROID_HOME")
     chk("Il2CppDumper", TOOL / "Il2CppDumper.dll", "")
-    chk("git", shutil.which("git"), "")
-    chk("adb", shutil.which("adb"), "optional (for install/launch)")
-    for n, v, good in rows:
-        print(f"  [{'ok' if good else '!!'}] {n:14s} {v}")
-    print("doctor:", "ok" if ok else "missing required tools")
+    for n, v in [("java", find_jdk(auto=False)), ("dotnet", find_dotnet(auto=False)),
+                 ("NDK", find_ndk_bin(auto=False)), ("zipalign", find_sdk_tool("zipalign", auto=False)),
+                 ("apksigner", find_sdk_tool("apksigner", auto=False)), ("aapt", find_sdk_tool("aapt", auto=False))]:
+        chk(n, v, "", required=False)
+    chk("git", shutil.which("git"), "", required=False)
+    chk("adb", shutil.which("adb"), "", required=False)
+    for n, v, state in rows:
+        print(f"  [{state:2s}] {n:14s} {v}")
+    print("doctor:", "ok" if ok else "missing required tools",
+          "| missing auto tools are downloaded on first ./setup.sh")
     return 0 if ok else 1
 
 
@@ -465,6 +463,7 @@ def main():
         else:
             p.add_argument("--force-dump", action="store_true")
         p.add_argument("--install-if-connected", action="store_true")
+        p.add_argument("--no-self-update", action="store_true")
         p.add_argument("--serve", action="store_true")
         p.add_argument("--port", type=int, default=8090)
         p.set_defaults(fn=fn)
