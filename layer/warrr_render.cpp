@@ -842,16 +842,21 @@ static void draw_ui(float width, float height) {
 
         {
             char sum[96];
-            snprintf(sum, sizeof(sum), "heal %s · HP %.0f · team %d", g_mod_state.auto_heal ? "ON" : "off",
+            snprintf(sum, sizeof(sum), "GOD MODE · HP %.0f · team %d",
                      g_bridge_frame.local_health, g_bridge_frame.local_team);
             if (group_header("g_player", "PLAYER", sum, false)) {
-                min_toggle("autoheal", "AUTO HEAL (DAMAGE BLOCKED)", &g_mod_state.auto_heal, cw);
-                if (min_button("TOGGLE GOD MODE", cw, 36.0f)) g_mod_state.req_god = 1;
-                min_slider("gvol", "GAME AUDIO VOLUME (ALL SOUNDS)", &g_mod_state.game_volume, 10.0f, 100.0f, "%.0f%%", cw);
+                if (g_fontSmall) {
+                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
+                        "GOD MODE ACTIVE: damage, blades, explosions, bleed, fall & vehicle kills blocked.");
+                    ImGui::PopFont();
+                }
+                min_toggle("autoheal", "AUTO HEAL (KEEP HP FULL)", &g_mod_state.auto_heal, cw);
+                min_slider("gvol", "IN-GAME AUDIO (SFX / MUSIC)", &g_mod_state.game_volume, 0.0f, 100.0f, "%.0f%%", cw);
                 min_slider("vvol", "VOICE VOLUME (REMOTE PLAYERS)", &g_mod_state.voice_volume, 1.0f, 2.0f, "%.2fx", cw);
                 if (g_fontSmall) {
                     ImGui::PushFont(g_fontSmall, 15.0f);
-                    ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Lower Game Audio and keep Voice at 2.00x to keep voices loud.");
+                    ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Voices ignore the In-Game Audio slider and stay at your Voice Volume.");
                     ImGui::PopFont();
                 }
                 const float bw = (cw - 8.0f) * 0.5f;

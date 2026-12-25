@@ -171,6 +171,13 @@
       "method": "Bleed",
       "argc": 2,
       "kind": "void"
+    },
+    {
+      "key": "WarNet::Wreck",
+      "class": "WarNet",
+      "method": "Wreck",
+      "argc": 2,
+      "kind": "void"
     }
   ]
 }

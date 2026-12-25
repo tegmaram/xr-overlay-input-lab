@@ -101,8 +101,8 @@ struct WarrrModState {
     float long_arms = 1.0f;       // maxArmLength multiplier
 
     // Survival / score (WarNet / Teams)
-    bool auto_heal = false;
-    float game_volume = 100.0f;   // AudioListener.volume percent (10..100)
+    bool auto_heal = false;       // keep HP topped up in addition to patched damage immunity
+    float game_volume = 100.0f;   // AudioListener.volume percent (0..100); voices bypass it
     float voice_volume = 2.0f;    // RemotePlayer.VoiceMaster (0..2); keeps voices loud when game volume is low
     int req_heal_full = 0;
     int req_mend = 0;

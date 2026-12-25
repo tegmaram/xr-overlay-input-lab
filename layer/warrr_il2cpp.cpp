@@ -174,6 +174,8 @@ struct Ctx {
     void* cls_traitors = nullptr;
     void* cls_rooms = nullptr;
     void* cls_audiolistener = nullptr;
+    void* cls_audiosource = nullptr;
+    void* cls_voicespeaker = nullptr;
 
     // static/instance fields
     void* f_player_inst = nullptr;
@@ -203,6 +205,10 @@ struct Ctx {
     void* f_rp_kills = nullptr;
     void* f_rp_deaths = nullptr;
     void* f_rp_hasstate = nullptr;
+    void* f_rp_voice = nullptr;
+    void* f_rp_speaker = nullptr;
+    void* f_rp_earpiece = nullptr;
+    void* f_vs_source = nullptr;
 
     // WarNet fields
     void* f_wn_health = nullptr;
@@ -305,9 +311,12 @@ struct Ctx {
     void* m_rooms_joinrandom = nullptr;
     void* m_rooms_forceleave = nullptr;
     void* m_audio_set_volume = nullptr;
+    void* m_audio_ignore_listener = nullptr;
     void* m_voice_set_master = nullptr;
-    float last_game_volume = -1.0f;
+    float last_game_volume = 1.0f;
     float last_voice_volume = -1.0f;
+    double last_game_volume_ms = 0.0;
+    double last_voice_ignore_ms = 0.0;
 
     // dictionary reflection cache
     void* dict_entries_field = nullptr;
@@ -878,12 +887,15 @@ bool init_bridge() {
     ctx.cls_traitors = find_cls("", "Traitors");
     ctx.cls_rooms = find_cls("", "RoomManager");
     ctx.cls_audiolistener = find_cls("UnityEngine", "AudioListener");
+    ctx.cls_audiosource = find_cls("UnityEngine", "AudioSource");
+    ctx.cls_voicespeaker = find_cls("", "VoiceSpeaker");
 
     for (void* c : {ctx.cls_player, ctx.cls_player_net, ctx.cls_remote, ctx.cls_warnet, ctx.cls_teams,
                     ctx.cls_gunhands, ctx.cls_hand, ctx.cls_gun, ctx.cls_armory, ctx.cls_mimic,
                     ctx.cls_rockets, ctx.cls_god, ctx.cls_modtools, ctx.cls_camera, ctx.cls_transform,
                     ctx.cls_physics, ctx.cls_rigidbody, ctx.cls_killgift, ctx.cls_smite, ctx.cls_jumpscare,
-                    ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms, ctx.cls_audiolistener}) rc(c);
+                    ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms, ctx.cls_audiolistener,
+                    ctx.cls_audiosource, ctx.cls_voicespeaker}) rc(c);
 
     ctx.f_player_inst = ff(ctx.cls_player, "_instance");
     ctx.f_pl_left = ff(ctx.cls_player, "leftHandTransform");
@@ -924,6 +936,10 @@ bool init_bridge() {
     ctx.f_rp_kills = ff(ctx.cls_remote, "<Kills>k__BackingField");
     ctx.f_rp_deaths = ff(ctx.cls_remote, "<Deaths>k__BackingField");
     ctx.f_rp_hasstate = ff(ctx.cls_remote, "hasState");
+    ctx.f_rp_voice = ff(ctx.cls_remote, "voice");
+    ctx.f_rp_speaker = ff(ctx.cls_remote, "speaker");
+    ctx.f_rp_earpiece = ff(ctx.cls_remote, "earpiece");
+    ctx.f_vs_source = ff(ctx.cls_voicespeaker, "<Source>k__BackingField");
 
     ctx.f_hand_index = ff(ctx.cls_hand, "index");
     ctx.f_hand_gun = ff(ctx.cls_hand, "gun");
@@ -1004,6 +1020,7 @@ bool init_bridge() {
     ctx.m_rooms_joinrandom = fm(ctx.cls_rooms, "JoinRandom", 0);
     ctx.m_rooms_forceleave = fm(ctx.cls_rooms, "ForceLeave", 0);
     ctx.m_audio_set_volume = fm(ctx.cls_audiolistener, "set_volume", 1);
+    ctx.m_audio_ignore_listener = fm(ctx.cls_audiosource, "set_ignoreListenerVolume", 1);
     ctx.m_voice_set_master = fm(ctx.cls_remote, "set_VoiceMaster", 1);
 
     ctx.ok = ctx.cls_camera && ctx.m_cam_main && ctx.m_tr_get_position &&
@@ -1015,6 +1032,9 @@ bool init_bridge() {
           ctx.m_gun_shoot, ctx.m_gun_refill, ctx.m_wn_damage, ctx.m_wn_heal, ctx.m_wn_mend, ctx.m_wn_blast,
           ctx.m_wn_fry, ctx.m_jumpscare_send, ctx.m_smite_call, ctx.m_gift_send, ctx.m_goto, ctx.m_bring,
           ctx.m_mt_fly, ctx.m_god_toggle, ctx.m_teams_choose);
+    login("audio: setvol=%p ignoreListener=%p setVoiceMaster=%p rpVoice=%p rpSpeaker=%p rpEarpiece=%p vsSource=%p",
+          ctx.m_audio_set_volume, ctx.m_audio_ignore_listener, ctx.m_voice_set_master,
+          ctx.f_rp_voice, ctx.f_rp_speaker, ctx.f_rp_earpiece, ctx.f_vs_source);
     ctx.tried = true;
     return ctx.ok;
 }
@@ -1932,22 +1952,61 @@ void update_misc_mods() {
     }
 
     // ---------------- Audio: lower game, keep voices loud ----------------
-    if (ctx.m_audio_set_volume) {
-        float gv = std::max(0.05f, std::min(1.0f, g_mod_state.game_volume / 100.0f));
-        if (fabsf(gv - ctx.last_game_volume) > 0.001f) {
+    // AudioListener.volume scales *all* audio. Remote voice sources are marked
+    // ignoreListenerVolume so only in-game SFX/music go quiet; RemotePlayer.
+    // VoiceMaster (the game's own voice volume, 0..2) stays high / max.
+    {
+        float gv = std::max(0.0f, std::min(1.0f, g_mod_state.game_volume / 100.0f));
+        const bool gv_changed = fabsf(gv - ctx.last_game_volume) > 0.001f;
+        const bool gv_reapply = (gv < 0.999f) && (now - ctx.last_game_volume_ms >= 1000.0);
+        if (ctx.m_audio_set_volume && (gv_changed || gv_reapply)) {
             ctx.last_game_volume = gv;
+            ctx.last_game_volume_ms = now;
             void* args[1] = { &gv };
             invoke(ctx.m_audio_set_volume, nullptr, args, "AudioListener.set_volume");
-            set_last_action("Game audio volume %.0f%%", (double)gv * 100.0);
+            if (gv_changed) set_last_action("In-game audio %.0f%% (voices kept loud)", (double)gv * 100.0);
         }
-    }
-    if (ctx.m_voice_set_master) {
+
         float vv = std::max(0.0f, std::min(2.0f, g_mod_state.voice_volume));
-        if (fabsf(vv - ctx.last_voice_volume) > 0.001f) {
+        if (ctx.m_voice_set_master && fabsf(vv - ctx.last_voice_volume) > 0.001f) {
             ctx.last_voice_volume = vv;
             void* args[1] = { &vv };
             invoke(ctx.m_voice_set_master, nullptr, args, "RemotePlayer.set_VoiceMaster");
             set_last_action("Voice volume %.2fx", vv);
+        }
+
+        const bool want_ignore = (gv < 0.999f) || (vv > 1.001f);
+        if (want_ignore && ctx.m_audio_ignore_listener &&
+            (now - ctx.last_voice_ignore_ms >= 1000.0)) {
+            ctx.last_voice_ignore_ms = now;
+            void* pn = static_obj(ctx.f_pn_inst);
+            void* players = pn ? field_obj(pn, ctx.f_pn_players) : nullptr;
+            bool tv = true;
+            int remotes = 0;
+            auto mark_src = [&](void* src) {
+                if (!src || (uintptr_t)src < 0x1000) return;
+                void* a[1] = { &tv };
+                invoke(ctx.m_audio_ignore_listener, src, a, "AudioSource.set_ignoreListenerVolume");
+            };
+            for_each_dict_value(players, [&](void* rp) {
+                if (!rp || (uintptr_t)rp < 0x1000) return;
+                const char* rcn = class_name_of(rp);
+                if (!rcn || strcmp(rcn, "RemotePlayer") != 0) return;
+                mark_src(field_obj(rp, ctx.f_rp_voice));
+                void* sp = ctx.f_rp_speaker ? field_obj(rp, ctx.f_rp_speaker) : nullptr;
+                if (sp && (uintptr_t)sp >= 0x1000 && ctx.f_vs_source)
+                    mark_src(field_obj(sp, ctx.f_vs_source));
+                void* ep = ctx.f_rp_earpiece ? field_obj(rp, ctx.f_rp_earpiece) : nullptr;
+                if (ep && (uintptr_t)ep >= 0x1000 && ctx.f_vs_source)
+                    mark_src(field_obj(ep, ctx.f_vs_source));
+                remotes++;
+            });
+            static int logged_remotes = -1;
+            if (remotes != logged_remotes) {
+                logged_remotes = remotes;
+                login("audio: game=%.0f%% voice=%.2fx voices-ignoring-listener=%d",
+                      (double)gv * 100.0, (double)vv, remotes);
+            }
         }
     }
 
