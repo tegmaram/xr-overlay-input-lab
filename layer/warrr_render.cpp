@@ -765,8 +765,14 @@ static void draw_ui(float width, float height) {
             ImGui::PopFont();
         }
     } else {
-        // ---------------- MISC (minimal groups) ----------------
-        const float cw = contentW;
+        // ---------------- MISC (minimal groups, scrollable) ----------------
+        // AlwaysAutoResize windows clip instead of scrolling; use a child with
+        // a fixed max height so lower groups (PRIVATE ROOM / ENTER button,
+        // CHAOS, ROUND) stay reachable via pointer drag or right-thumbstick scroll.
+        const float miscH = height - 240.0f;
+        ImGui::BeginChild("##misc_scroll", ImVec2(contentW, miscH), false,
+                          ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        const float cw = ImGui::GetContentRegionAvail().x;
         const float pw = (cw - 12.0f) / 3.0f;
         if (min_button("MAX GUN", pw, 36.0f, MB_BLUE)) apply_max_gun_preset();
         ImGui::SameLine(0.0f, 6.0f);
@@ -941,6 +947,7 @@ static void draw_ui(float width, float height) {
                 const float gap = 4.0f;
                 const float kw = (cw - gap * (float)(cols - 1)) / (float)cols;
                 ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 7.0f);
+                int keyCount = 0;
                 for (int i = 0; kLetters[i]; i++) {
                     if (i % cols) ImGui::SameLine(0.0f, gap);
                     char lbl[2] = { kLetters[i], 0 };
@@ -950,7 +957,22 @@ static void draw_ui(float width, float height) {
                         if (n < 10) { codeInput[n] = kLetters[i]; codeInput[n + 1] = 0; }
                     }
                     ImGui::PopID();
+                    keyCount++;
                 }
+                // ENTER key directly in the keypad grid.
+                if (keyCount % cols) ImGui::SameLine(0.0f, gap);
+                ImGui::PushID(999);
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.42f, 0.64f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.17f, 0.53f, 0.77f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.10f, 0.34f, 0.52f, 1.0f));
+                if (ImGui::Button("ENTER", ImVec2(kw * 2.0f + gap, 34.0f))) {
+                    memset(g_mod_state.join_code, 0, sizeof(g_mod_state.join_code));
+                    snprintf(g_mod_state.join_code, sizeof(g_mod_state.join_code), "%s", codeInput);
+                    g_mod_state.req_join_code = 1;
+                    warrr_log("room ui: ENTER pressed code='%s'", codeInput);
+                }
+                ImGui::PopStyleColor(3);
+                ImGui::PopID();
                 ImGui::PopStyleVar();
                 const float bw = (cw - 8.0f) * 0.5f;
                 if (min_button("BACKSPACE", bw, 34.0f)) {
@@ -963,6 +985,7 @@ static void draw_ui(float width, float height) {
                     memset(g_mod_state.join_code, 0, sizeof(g_mod_state.join_code));
                     snprintf(g_mod_state.join_code, sizeof(g_mod_state.join_code), "%s", codeInput);
                     g_mod_state.req_join_code = 1;
+                    warrr_log("room ui: JOIN pressed code='%s'", codeInput);
                 }
                 if (min_button("JOIN RANDOM", bw, 34.0f)) g_mod_state.req_join_random = 1;
                 ImGui::SameLine(0.0f, 8.0f);
@@ -996,6 +1019,7 @@ static void draw_ui(float width, float height) {
             ImGui::SameLine(0.0f, 6.0f);
             if (min_button("SHOW GLOCK", bw)) g_mod_state.req_show_glock = 1;
         }
+        ImGui::EndChild();
 
         // Always-visible slim status footer: last action + local state.
         if (g_fontSmall) {
