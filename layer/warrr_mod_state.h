@@ -104,6 +104,7 @@ struct WarrrModState {
     bool auto_heal = false;       // keep HP topped up in addition to patched damage immunity
     float game_volume = 100.0f;   // AudioListener.volume percent (0..100); voices bypass it
     float voice_volume = 2.0f;    // RemotePlayer.VoiceMaster (0..2); keeps voices loud when game volume is low
+    bool new_account_rejoin = true; // new random name + fresh EOS device identity after every leave/rejoin
     int req_heal_full = 0;
     int req_mend = 0;
     int req_add_kills = 0;        // one-shot: add N local kills

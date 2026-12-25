@@ -849,6 +849,8 @@ static void draw_ui(float width, float height) {
                     ImGui::PushFont(g_fontSmall, 15.0f);
                     ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
                         "GOD MODE ACTIVE: damage, blades, explosions, bleed, fall & vehicle kills blocked.");
+                    ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
+                        "ANTI-JUMPSCARE + ANTI-KICK ACTIVE: incoming jumpscare, kick, ban & smite packets blocked.");
                     ImGui::PopFont();
                 }
                 min_toggle("autoheal", "AUTO HEAL (KEEP HP FULL)", &g_mod_state.auto_heal, cw);
@@ -1002,6 +1004,13 @@ static void draw_ui(float width, float height) {
                 if (min_button("JOIN RANDOM", bw, 34.0f)) g_mod_state.req_join_random = 1;
                 ImGui::SameLine(0.0f, 8.0f);
                 if (min_button("LEAVE ROOM", bw, 34.0f, MB_RED)) g_mod_state.req_leave_room = 1;
+                min_toggle("newacct", "NEW ACCOUNT EVERY REJOIN (NEW NAME + EOS ID)", &g_mod_state.new_account_rejoin, cw);
+                if (g_fontSmall) {
+                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f),
+                        "Generates a fresh name and EOS account after leaving a room / before rejoining.");
+                    ImGui::PopFont();
+                }
             }
         }
 

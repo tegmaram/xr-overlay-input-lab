@@ -23,6 +23,21 @@ namespace {
 
 using namespace std;
 
+// Native EOS Connect DeleteDeviceId callback (invoked on an EOS thread; only
+// touches atomics, never IL2CPP).
+struct EosDeleteDeviceIdCallbackInfo {
+    int32_t ResultCode;
+    int32_t _pad;
+    void* ClientData;
+};
+typedef void (*EosDeleteDeviceIdCb)(const EosDeleteDeviceIdCallbackInfo*);
+typedef void (*EosDeleteDeviceIdFn)(void*, const void*, void*, EosDeleteDeviceIdCb);
+int g_eos_delete_result = -999;
+void eos_delete_device_id_cb(const EosDeleteDeviceIdCallbackInfo* info) {
+    int r = info ? info->ResultCode : -1;
+    __atomic_store_n(&g_eos_delete_result, r, __ATOMIC_RELEASE);
+}
+
 typedef void* (*FnDomainGet)();
 typedef void* (*FnThreadAttach)(void*);
 typedef void* (*FnClassFromName)(void*, const char*, const char*);
@@ -176,6 +191,8 @@ struct Ctx {
     void* cls_audiolistener = nullptr;
     void* cls_audiosource = nullptr;
     void* cls_voicespeaker = nullptr;
+    void* cls_eosmanager = nullptr;
+    void* cls_playerstats = nullptr;
 
     // static/instance fields
     void* f_player_inst = nullptr;
@@ -317,6 +334,28 @@ struct Ctx {
     float last_voice_volume = -1.0f;
     double last_game_volume_ms = 0.0;
     double last_voice_ignore_ms = 0.0;
+
+    // Account rotation (new name + fresh EOS device identity each rejoin)
+    void* m_rooms_login = nullptr;
+    void* m_rooms_loggedin = nullptr;
+    void* m_rooms_busy = nullptr;
+    void* m_rooms_setname = nullptr;
+    void* m_playerstats_setname = nullptr;
+    void* m_pn_announce_soon = nullptr;
+    void* m_eos_get_instance = nullptr;
+    void* cls_eos_singleton = nullptr;
+    void* m_eos_get_connect = nullptr;
+    int rotate_state = 0;          // 0 idle, 1 deleting device id, 2 relogin
+    double rotate_ms = 0.0;
+    double leave_seen_ms = 0.0;
+    double join_wait_since = 0.0;
+    double started_ms = 0.0;
+    bool want_rotate_after_leave = false;
+    bool account_fresh = false;
+    bool startup_rotate_done = false;
+    int prev_room_inroom = 0;
+    char rotate_old_id[96] = {};
+    char rotate_name[32] = {};
 
     // dictionary reflection cache
     void* dict_entries_field = nullptr;
@@ -889,13 +928,15 @@ bool init_bridge() {
     ctx.cls_audiolistener = find_cls("UnityEngine", "AudioListener");
     ctx.cls_audiosource = find_cls("UnityEngine", "AudioSource");
     ctx.cls_voicespeaker = find_cls("", "VoiceSpeaker");
+    ctx.cls_eosmanager = find_cls("", "EOSManager");
+    ctx.cls_playerstats = find_cls("", "PlayerStats");
 
     for (void* c : {ctx.cls_player, ctx.cls_player_net, ctx.cls_remote, ctx.cls_warnet, ctx.cls_teams,
                     ctx.cls_gunhands, ctx.cls_hand, ctx.cls_gun, ctx.cls_armory, ctx.cls_mimic,
                     ctx.cls_rockets, ctx.cls_god, ctx.cls_modtools, ctx.cls_camera, ctx.cls_transform,
                     ctx.cls_physics, ctx.cls_rigidbody, ctx.cls_killgift, ctx.cls_smite, ctx.cls_jumpscare,
                     ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms, ctx.cls_audiolistener,
-                    ctx.cls_audiosource, ctx.cls_voicespeaker}) rc(c);
+                    ctx.cls_audiosource, ctx.cls_voicespeaker, ctx.cls_eosmanager, ctx.cls_playerstats}) rc(c);
 
     ctx.f_player_inst = ff(ctx.cls_player, "_instance");
     ctx.f_pl_left = ff(ctx.cls_player, "leftHandTransform");
@@ -1022,6 +1063,14 @@ bool init_bridge() {
     ctx.m_audio_set_volume = fm(ctx.cls_audiolistener, "set_volume", 1);
     ctx.m_audio_ignore_listener = fm(ctx.cls_audiosource, "set_ignoreListenerVolume", 1);
     ctx.m_voice_set_master = fm(ctx.cls_remote, "set_VoiceMaster", 1);
+    ctx.m_rooms_login = fm(ctx.cls_rooms, "Login", 0);
+    ctx.m_rooms_loggedin = fm(ctx.cls_rooms, "get_LoggedIn", 0);
+    ctx.m_rooms_busy = fm(ctx.cls_rooms, "get_Busy", 0);
+    ctx.m_rooms_setname = fm(ctx.cls_rooms, "SetName", 1);
+    ctx.m_playerstats_setname = fm(ctx.cls_playerstats, "SetName", 1);
+    ctx.m_pn_announce_soon = fm(ctx.cls_player_net, "AnnounceSoon", 0);
+    ctx.m_eos_get_instance = fm(ctx.cls_eosmanager, "get_Instance", 0);
+    ctx.started_ms = now_ms();
 
     ctx.ok = ctx.cls_camera && ctx.m_cam_main && ctx.m_tr_get_position &&
              ctx.m_tr_get_rotation && ctx.cls_player_net && ctx.f_pn_players && ctx.cls_remote;
@@ -1035,6 +1084,9 @@ bool init_bridge() {
     login("audio: setvol=%p ignoreListener=%p setVoiceMaster=%p rpVoice=%p rpSpeaker=%p rpEarpiece=%p vsSource=%p",
           ctx.m_audio_set_volume, ctx.m_audio_ignore_listener, ctx.m_voice_set_master,
           ctx.f_rp_voice, ctx.f_rp_speaker, ctx.f_rp_earpiece, ctx.f_vs_source);
+    login("account: login=%p loggedIn=%p busy=%p setName=%p statsSetName=%p announce=%p eosInst=%p",
+          ctx.m_rooms_login, ctx.m_rooms_loggedin, ctx.m_rooms_busy, ctx.m_rooms_setname,
+          ctx.m_playerstats_setname, ctx.m_pn_announce_soon, ctx.m_eos_get_instance);
     ctx.tried = true;
     return ctx.ok;
 }
@@ -1362,9 +1414,190 @@ void spawn_selected(int kind) {
     }
 }
 
+
+bool read_room_bool(void* rooms, void* method, const char* tag) {
+    if (!rooms || !method) return false;
+    void* r = invoke(method, rooms, nullptr, tag);
+    return r ? read_bool_boxed(r) : false;
+}
+
+void* eos_connect_inner_handle() {
+    if (!ctx.m_eos_get_instance) return nullptr;
+    void* eos = invoke(ctx.m_eos_get_instance, nullptr, nullptr, "EOSManager.get_Instance");
+    if (!eos || (uintptr_t)eos < 0x1000) return nullptr;
+    if (!ctx.m_eos_get_connect) {
+        void* cls = api.object_get_class ? api.object_get_class(eos) : nullptr;
+        if (cls) {
+            ctx.cls_eos_singleton = cls;
+            ctx.m_eos_get_connect = find_method(cls, "GetEOSConnectInterface", 0);
+        }
+    }
+    if (!ctx.m_eos_get_connect) return nullptr;
+    void* connect = invoke(ctx.m_eos_get_connect, eos, nullptr, "EOSManager.GetEOSConnectInterface");
+    if (!connect || (uintptr_t)connect < 0x1000) return nullptr;
+    // Handle.<InnerHandle>k__BackingField is at +0x10 (verified in dump.cs).
+    void* handle = *(void**)((char*)connect + 0x10);
+    return handle;
+}
+
+void* resolve_eos_delete_fn() {
+    static void* fn = nullptr;
+    if (fn) return fn;
+    void* h = dlopen("libEOSSDK.so", RTLD_NOW | RTLD_NOLOAD);
+    if (h) fn = dlsym(h, "EOS_Connect_DeleteDeviceId");
+    if (!fn) {
+        h = dlopen("libEOSSDK.so", RTLD_NOW);
+        if (h) fn = dlsym(h, "EOS_Connect_DeleteDeviceId");
+    }
+    if (!fn) fn = dlsym(RTLD_DEFAULT, "EOS_Connect_DeleteDeviceId");
+    return fn;
+}
+
+void make_random_account_name(char* out, size_t cap) {
+    static uint32_t seq = 0;
+    seq += 7919u;
+    uint64_t t = (uint64_t)(now_ms() * 1000.0);
+    uint32_t x = (uint32_t)(t ^ (t >> 32)) ^ (seq * 2654435761u);
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    unsigned num = 100000u + (x % 900000u);
+    snprintf(out, cap, "Guest%u", num);
+}
+
+void begin_account_rotation(double now) {
+    if (ctx.rotate_state != 0 || !g_mod_state.new_account_rejoin) return;
+    char nm[32] = {};
+    make_random_account_name(nm, sizeof(nm));
+    snprintf(ctx.rotate_name, sizeof(ctx.rotate_name), "%s", nm);
+    ctx.rotate_old_id[0] = 0;
+    get_local_id(ctx.rotate_old_id, sizeof(ctx.rotate_old_id));
+    void* rooms = static_obj(ctx.f_rooms_inst);
+    void* s = api.string_new ? api.string_new(nm) : nullptr;
+    if (s && ctx.m_playerstats_setname) {
+        void* args[1] = { s };
+        invoke(ctx.m_playerstats_setname, nullptr, args, "PlayerStats.SetName");
+    }
+    if (s && rooms && ctx.m_rooms_setname) {
+        void* args[1] = { s };
+        invoke(ctx.m_rooms_setname, rooms, args, "RoomManager.SetName");
+    }
+    void* eos_handle = eos_connect_inner_handle();
+    void* fnp = resolve_eos_delete_fn();
+    if (!eos_handle || !fnp) {
+        login("account: new name '%s' (EOS rotate unavailable handle=%p fn=%p)", nm, eos_handle, fnp);
+        set_last_action("New name: %s", nm);
+        ctx.account_fresh = true;
+        ctx.want_rotate_after_leave = false;
+        return;
+    }
+    __atomic_store_n(&g_eos_delete_result, -999, __ATOMIC_RELEASE);
+    struct { int32_t ApiVersion; int32_t pad; } opts = { 1, 0 };
+    ((EosDeleteDeviceIdFn)fnp)(eos_handle, &opts, nullptr, &eos_delete_device_id_cb);
+    ctx.rotate_ms = now;
+    ctx.rotate_state = 1;
+    login("account: deleting old EOS device id for new identity (name='%s' old_id='%s')", nm, ctx.rotate_old_id);
+    set_last_action("Creating new account %s ...", nm);
+}
+
+void update_account_rotation(double now) {
+    const bool inroom = g_bridge_frame.room_inroom != 0;
+    if (inroom && ctx.prev_room_inroom == 0) {
+        ctx.account_fresh = false;
+        ctx.want_rotate_after_leave = false;
+        if (ctx.rotate_state != 0) {
+            login("account: entered room while rotate_state=%d; aborting rotation", ctx.rotate_state);
+            ctx.rotate_state = 0;
+        }
+    } else if (!inroom && ctx.prev_room_inroom != 0) {
+        ctx.leave_seen_ms = now;
+        ctx.want_rotate_after_leave = g_mod_state.new_account_rejoin;
+        ctx.account_fresh = false;
+        login("account: left room; scheduling new account for next rejoin");
+    }
+    ctx.prev_room_inroom = inroom ? 1 : 0;
+
+    if (ctx.rotate_state == 1) {
+        int res = __atomic_load_n(&g_eos_delete_result, __ATOMIC_ACQUIRE);
+        if (res != -999) {
+            if (res == 0) {
+                void* rooms = static_obj(ctx.f_rooms_inst);
+                if (!inroom && rooms && ctx.m_rooms_login) {
+                    invoke(ctx.m_rooms_login, rooms, nullptr, "RoomManager.Login");
+                    ctx.rotate_state = 2;
+                    ctx.rotate_ms = now;
+                    login("account: device id deleted; re-login started");
+                    return;
+                }
+                login("account: cannot relogin (inroom=%d rooms=%p login=%p)", (int)inroom, rooms, ctx.m_rooms_login);
+            } else {
+                login("account: DeleteDeviceId result=%d; name-only identity change", res);
+                set_last_action("New name: %s", ctx.rotate_name);
+            }
+            ctx.rotate_state = 0;
+            ctx.account_fresh = true;
+            ctx.want_rotate_after_leave = false;
+        } else if (now - ctx.rotate_ms > 6000.0) {
+            login("account: DeleteDeviceId timeout; name-only identity change");
+            set_last_action("New name: %s (rotate timeout)", ctx.rotate_name);
+            ctx.rotate_state = 0;
+            ctx.account_fresh = true;
+            ctx.want_rotate_after_leave = false;
+        }
+        return;
+    }
+    if (ctx.rotate_state == 2) {
+        char cur[96] = {};
+        get_local_id(cur, sizeof(cur));
+        if (cur[0] && strcmp(cur, ctx.rotate_old_id) != 0) {
+            login("account: NEW ACCOUNT READY name='%s' id='%s' (old='%s')", ctx.rotate_name, cur, ctx.rotate_old_id);
+            set_last_action("New account: %s", ctx.rotate_name);
+            ctx.rotate_state = 0;
+            ctx.account_fresh = true;
+            ctx.want_rotate_after_leave = false;
+        } else if (now - ctx.rotate_ms > 12000.0) {
+            login("account: relogin timeout; id='%s' old='%s' name='%s'", cur, ctx.rotate_old_id, ctx.rotate_name);
+            set_last_action("New name: %s (relogin timeout)", ctx.rotate_name);
+            ctx.rotate_state = 0;
+            ctx.account_fresh = true;
+            ctx.want_rotate_after_leave = false;
+        }
+        return;
+    }
+
+    if (!g_mod_state.new_account_rejoin) {
+        ctx.want_rotate_after_leave = false;
+        return;
+    }
+    if (inroom || ctx.account_fresh) return;
+
+    const bool join_req = (g_mod_state.req_join_code != 0) || (g_mod_state.req_join_random != 0);
+    bool start = false;
+    if (join_req) {
+        if (ctx.join_wait_since == 0.0) ctx.join_wait_since = now;
+        if (now - ctx.join_wait_since > 4000.0) {
+            ctx.account_fresh = true;
+            ctx.join_wait_since = 0.0;
+            return;
+        }
+        start = true;
+    } else {
+        ctx.join_wait_since = 0.0;
+        if (ctx.want_rotate_after_leave) start = true;
+    }
+    if (!start) return;
+
+    void* rooms = static_obj(ctx.f_rooms_inst);
+    bool busy = read_room_bool(rooms, ctx.m_rooms_busy, "RoomManager.get_Busy");
+    bool logged = read_room_bool(rooms, ctx.m_rooms_loggedin, "RoomManager.get_LoggedIn");
+    const char* st = g_bridge_frame.room_status;
+    bool transitioning = st && (strstr(st, "JOIN") || strstr(st, "SEARCH") || strstr(st, "CONNECT") || strstr(st, "LEAV"));
+    if (busy || transitioning || (rooms && ctx.m_rooms_loggedin && !logged)) return;
+    begin_account_rotation(now);
+}
+
 void update_misc_mods() {
     auto& f = g_bridge_frame;
     const double now = now_ms();
+    update_account_rotation(now);
     char tmp[96] = {};
     auto make_il2cpp_str = [](const char* s) -> void* {
         return (api.string_new && s && s[0]) ? api.string_new(s) : nullptr;
@@ -2011,7 +2244,10 @@ void update_misc_mods() {
     }
 
     // ---------------- Private room requests ----------------
-    if (g_mod_state.req_join_code) {
+    const bool account_rotate_wait = g_mod_state.new_account_rejoin && !g_bridge_frame.room_inroom &&
+        !ctx.account_fresh && (ctx.rotate_state != 0 || ctx.want_rotate_after_leave ||
+                               g_mod_state.req_join_code || g_mod_state.req_join_random);
+    if (!account_rotate_wait && g_mod_state.req_join_code) {
         g_mod_state.req_join_code = 0;
         char code[12] = {};
         int n = 0;
@@ -2028,15 +2264,15 @@ void update_misc_mods() {
             void* s = api.string_new ? api.string_new(code) : nullptr;
             void* args[1] = { s };
             invoke(ctx.m_rooms_joincode, rooms, args, "RoomManager.JoinCode");
-            set_last_action("Joining private room %s...", code);
+            set_last_action("Joining private room %s (account %s)...", code, ctx.rotate_name[0] ? ctx.rotate_name : "-");
         }
     }
-    if (g_mod_state.req_join_random) {
+    if (!account_rotate_wait && g_mod_state.req_join_random) {
         g_mod_state.req_join_random = 0;
         void* rooms = static_obj(ctx.f_rooms_inst);
         if (rooms && ctx.m_rooms_joinrandom) {
             invoke(ctx.m_rooms_joinrandom, rooms, nullptr, "RoomManager.JoinRandom");
-            set_last_action("Joining random public room...");
+            set_last_action("Joining random public room (account %s)...", ctx.rotate_name[0] ? ctx.rotate_name : "-");
         } else set_last_action("RoomManager.JoinRandom unavailable");
     }
     if (g_mod_state.req_leave_room) {

@@ -178,6 +178,48 @@
       "method": "Wreck",
       "argc": 2,
       "kind": "void"
+    },
+    {
+      "key": "Jumpscare::Handle",
+      "class": "Jumpscare",
+      "method": "Handle",
+      "argc": 1,
+      "kind": "void"
+    },
+    {
+      "key": "Jumpscare::Show",
+      "class": "Jumpscare",
+      "method": "Show",
+      "argc": 0,
+      "kind": "void"
+    },
+    {
+      "key": "MonsterStalker::<Jumpscare>d__75::MoveNext",
+      "class": "MonsterStalker.<Jumpscare>d__75",
+      "method": "MoveNext",
+      "argc": 0,
+      "kind": "false_w0"
+    },
+    {
+      "key": "SessionRules::Handle",
+      "class": "SessionRules",
+      "method": "Handle",
+      "argc": 3,
+      "kind": "void"
+    },
+    {
+      "key": "Smite::Handle",
+      "class": "Smite",
+      "method": "Handle",
+      "argc": 3,
+      "kind": "void"
+    },
+    {
+      "key": "Smite::Leave",
+      "class": "Smite",
+      "method": "Leave",
+      "argc": 0,
+      "kind": "void"
     }
   ]
 }
