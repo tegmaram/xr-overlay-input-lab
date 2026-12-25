@@ -2048,8 +2048,8 @@ bool warrr_bridge_install_main_thread_hook() {
             h[1] = (void*)&player_update_hook;
             g_main_hook_installed = true;
             g_bridge_frame.bridge_up = true;
-            login("main-thread hook installed: Player.Update mi=%p orig=%p hook=%p",
-                  mi, orig, (void*)&player_update_hook);
+            login("main-thread hook installed: Player.Update mi=%p orig=%p hook=%p (joincode=%p joinrandom=%p)",
+                  mi, orig, (void*)&player_update_hook, ctx.m_rooms_joincode, ctx.m_rooms_joinrandom);
             static bool first_tick_log = true;
             if (first_tick_log) {
                 first_tick_log = false;
