@@ -1,30 +1,33 @@
 #!/usr/bin/env bash
 # latest.sh — one script:
-#   1. creates ./temp
-#   2. grabs the latest game APK from the upstream release page into ./temp
+#   1. creates ./war
+#   2. grabs the latest game APK FRESH from the upstream release page into ./war
 #   3. checks whether that version is supported by this toolkit (patch_targets.json)
-# Usage: ./latest.sh [--force] [--no-download]
+# Usage: ./latest.sh [--reuse] [--no-download]
 set -euo pipefail
 cd "$(dirname "$0")"
-FORCE=0
+FORCE=1
 NO_DOWNLOAD=0
+REUSE=0
 for a in "$@"; do
   case "$a" in
     --force) FORCE=1 ;;
+    --reuse) REUSE=1 ;;
     --no-download) NO_DOWNLOAD=1 ;;
     *) echo "unknown arg: $a" >&2; exit 64 ;;
   esac
 done
-export WARRR_LATEST_FORCE="$FORCE" WARRR_LATEST_NO_DOWNLOAD="$NO_DOWNLOAD"
+export WARRR_LATEST_FORCE="$FORCE" WARRR_LATEST_NO_DOWNLOAD="$NO_DOWNLOAD" WARRR_LATEST_REUSE="$REUSE"
 python3 - <<'PY'
 import hashlib, html, http.cookiejar, json, os, re, sys, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path.cwd()
-TEMP = ROOT / "temp"
-TEMP.mkdir(exist_ok=True)
+WAR = Path(os.environ.get("WARRR_WAR_DIR") or (ROOT / "war"))
+WAR.mkdir(exist_ok=True)
 GAME_URL = "https://thugbabysef.itch.io/theneverendingwar"
 FORCE = os.environ.get("WARRR_LATEST_FORCE") == "1"
+REUSE = os.environ.get("WARRR_LATEST_REUSE") == "1"
 NO_DOWNLOAD = os.environ.get("WARRR_LATEST_NO_DOWNLOAD") == "1"
 
 # Keep patch_targets fresh from the public repo (falls back to local copy offline).
@@ -76,7 +79,7 @@ if not upload_id or not upload_name:
     print("[latest] ERROR: could not parse upstream upload", file=sys.stderr)
     sys.exit(1)
 
-dest = TEMP / upload_name
+dest = WAR / upload_name
 if NO_DOWNLOAD:
     if dest.exists():
         print(f"[latest] --no-download: existing {dest} ({dest.stat().st_size/1048576:.1f} MB)")
@@ -85,13 +88,11 @@ if NO_DOWNLOAD:
     else:
         print(f"[latest] --no-download: {dest} not present")
 else:
-    valid = dest.exists() and dest.stat().st_size > 50_000_000
-    if FORCE:
-        valid = False
+    valid = dest.exists() and dest.stat().st_size > 50_000_000 and REUSE and not FORCE
     if valid:
-        print(f"[latest] already downloaded: {dest} ({dest.stat().st_size/1048576:.1f} MB)")
+        print(f"[latest] --reuse: using existing {dest} ({dest.stat().st_size/1048576:.1f} MB)")
     else:
-        print(f"[latest] downloading {upload_name} -> {dest} ...")
+        print(f"[latest] grabbing fresh {upload_name} -> {dest} ...")
         # itch download flow: POST /download_url -> download page -> csrf -> POST /file/<id> -> signed URL
         req = urllib.request.Request(GAME_URL + "/download_url",
                                      data=urllib.parse.urlencode({"upload_id": upload_id}).encode(),
@@ -142,13 +143,13 @@ meta = {
     "sha256": sha if dest.exists() else None,
     "checked_from": GAME_URL,
 }
-(TEMP / "latest.json").write_text(json.dumps(meta, indent=2))
-print(f"[latest] metadata written: {TEMP / 'latest.json'}")
+(WAR / "latest.json").write_text(json.dumps(meta, indent=2))
+print(f"[latest] metadata written: {WAR / 'latest.json'}")
 if is_supported:
     print(f"[latest] RESULT: SUPPORTED — latest upload {upload_version} matches toolkit support.")
     sys.exit(0)
 else:
     print(f"[latest] RESULT: NOT SUPPORTED — latest upload is {upload_version or '?'}, toolkit supports {supported}.")
-    print("[latest] The APK was still saved in temp/ so you can inspect/re-dump it and update patch_targets.json.")
+    print("[latest] The APK was still saved in war/ so you can inspect/re-dump it and update patch_targets.json.")
     sys.exit(2)
 PY

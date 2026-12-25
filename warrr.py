@@ -17,10 +17,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WORKSPACE = ROOT.parent
-META = ROOT / "meta"
+WAR = Path(os.environ.get("WARRR_WAR_DIR") or (ROOT / "war"))
+META = WAR / "meta"
 DUMP = META / "dump" / "dump.cs"
 TOOL = ROOT / "tools" / "il2cppdumper"
-DOWNLOADS = ROOT / "temp"
+DOWNLOADS = WAR
 LAUNCHER = ROOT / "launcher" / "launcher.py"
 BUILD_INFO = ROOT / "build_info.json"
 TOOLKIT_REPO_RAW = "https://raw.githubusercontent.com/tegmaram/xr-overlay-input-lab/main"
@@ -89,11 +90,12 @@ def download_original(itch, force=False):
     DOWNLOADS.mkdir(exist_ok=True)
     name = itch["upload_name"]
     dest = DOWNLOADS / name
-    # Reuse existing workspace APK with the exact same uploaded filename.
-    for cand in [dest, WORKSPACE / name, ROOT / name]:
-        if cand.exists() and cand.stat().st_size > 50_000_000 and not force:
-            print(f"[itch] reusing original APK: {cand}")
-            return cand
+    # Always grab fresh into ./war/ unless --reuse is explicitly requested.
+    if force:
+        dest.unlink(missing_ok=True)
+    if dest.exists() and dest.stat().st_size > 50_000_000 and not force:
+        print(f"[itch] reusing original APK in war/: {dest}")
+        return dest
     if not itch.get("upload_id"):
         raise RuntimeError("No upload id on itch page")
     print(f"[itch] downloading {name} ...")
@@ -221,6 +223,7 @@ def build_apk(src_apk, install_if_connected=False):
         env["PATH"] = os.path.join(jdk, "bin") + os.pathsep + env.get("PATH", "")
     env["WARRR_SRC_APK"] = str(src_apk)
     env["WARRR_OUT_APK"] = str(OUT_APK)
+    env["WARRR_DUMP"] = str(DUMP)
     env["ANDROID_HOME"] = env.get("ANDROID_HOME") or SDK_DEFAULT
     print(f"[apk] packaging + signing {OUT_APK.name} ...")
     p = run([sys.executable, str(ROOT / "build_patch.py")], cwd=str(ROOT), env=env, timeout=600)
@@ -272,6 +275,7 @@ def update_build_info(itch, src_apk, patch_count):
         "layer": "XR_APILAYER_WARRR",
     }
     BUILD_INFO.write_text(json.dumps(info, indent=2))
+    (WAR / "build_info.json").write_text(json.dumps(info, indent=2))
     print(f"[web] updated {BUILD_INFO.name}: v{info['game_version']} · {patch_count} patches · {info['built_at']}")
     return info
 
@@ -298,7 +302,15 @@ def install_apk(serial=None):
         print("[adb] no Quest connected")
         return False
     serial = serial or devs[0]["serial"]
-    print(f"[adb] installing {OUT_APK.name} on {serial} ...")
+    global OUT_APK
+    if not OUT_APK.exists():
+        cands = sorted(WAR.glob("THE_WARRR_*_stealth.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if cands:
+            OUT_APK = cands[0]
+    if not OUT_APK.exists():
+        print(f"[adb] no built APK found in {WAR}/ (run ./setup.sh first)")
+        return False
+    print(f"[adb] installing {OUT_APK} on {serial} ...")
     p = run(["adb", "-s", serial, "install", "-r", str(OUT_APK)], timeout=300)
     ok = p.returncode == 0 and "Success" in (p.stdout or "")
     print("[adb]", (p.stdout or p.stderr or "").strip().splitlines()[-1] if (p.stdout or p.stderr) else "")
@@ -370,8 +382,12 @@ def cmd_update(args):
     if not itch.get("upload_name"):
         raise RuntimeError("Could not parse itch.io upload")
     ver = itch.get("upload_version") or "1.26"
-    OUT_APK = ROOT / f"THE_WARRR_{ver}_stealth.apk"
-    src = download_original(itch, force=args.force_download)
+    if not args.reuse and WAR.exists():
+        print(f"[war] cleaning working folder {WAR} for a fresh build")
+        shutil.rmtree(WAR, ignore_errors=True)
+    WAR.mkdir(parents=True, exist_ok=True)
+    OUT_APK = WAR / f"THE_WARRR_{ver}_stealth.apk"
+    src = download_original(itch, force=not args.reuse)
     extract_meta(src)
     run_dumper()
     resolved = resolve_patch_targets()
@@ -395,11 +411,12 @@ def cmd_build(args):
         print(f"[warn] itch check failed: {e}")
     targets = json.loads((ROOT / "patch_targets.json").read_text())
     ver = targets.get("supported_version", "1.26")
-    OUT_APK = ROOT / f"THE_WARRR_{ver}_stealth.apk"
-    cands = [WORKSPACE / f"THE WARRR {ver}.apk"] + sorted(DOWNLOADS.glob("THE WARRR *.apk"))
-    src = next((c for c in cands if c.exists()), None)
+    WAR.mkdir(parents=True, exist_ok=True)
+    OUT_APK = WAR / f"THE_WARRR_{ver}_stealth.apk"
+    cands = sorted(WAR.glob("THE WARRR *.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+    src = cands[0] if cands else None
     if not src:
-        raise RuntimeError(f"Original APK not found (expected {cands[0]}). Run: python3 warrr.py update")
+        raise RuntimeError(f"Original APK not found in {WAR}/. Run: ./latest.sh (or ./setup.sh) to grab it fresh")
     print(f"[apk] using original: {src}")
     if not DUMP.exists() or args.force_dump:
         extract_meta(src)
@@ -460,6 +477,7 @@ def main():
         p = sub.add_parser(name, help="fetch/dump/patch/build/sign/update website" if name == "update" else "rebuild locally from existing APK/dump")
         if name == "update":
             p.add_argument("--force-download", action="store_true")
+            p.add_argument("--reuse", action="store_true")
         else:
             p.add_argument("--force-dump", action="store_true")
         p.add_argument("--install-if-connected", action="store_true")

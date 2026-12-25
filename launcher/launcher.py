@@ -12,7 +12,11 @@ from datetime import datetime, timezone
 
 HERE = Path(__file__).resolve().parent
 MOD_DIR = HERE.parent
-APK_PATH = MOD_DIR / "THE_WARRR_1.26_stealth.apk"
+def _find_apk():
+    candidates = sorted((MOD_DIR / "war").glob("THE_WARRR_*_stealth.apk"), key=lambda p: p.stat().st_mtime, reverse=True) if (MOD_DIR / "war").exists() else []
+    candidates += sorted(MOD_DIR.glob("THE_WARRR_*_stealth.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return candidates[0] if candidates else (MOD_DIR / "war" / "THE_WARRR_1.26_stealth.apk")
+APK_PATH = _find_apk()
 PREVIEW_DIR = MOD_DIR / "menu_preview"
 CACHE = HERE / "itch_cache.json"
 PORT = 8090

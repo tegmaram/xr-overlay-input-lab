@@ -27,12 +27,12 @@ obtained APK.
 
 Requirements: Python 3.10+ on Linux and internet access. Everything else — JDK 21, Android
 build-tools 34, Android NDK r27c, .NET 8 runtime and the upstream APK — is auto-detected or
-downloaded once into `./.tools/` and `./temp/`. No manual setup is required. `adb` is optional
+downloaded once into `./.tools/` and `./war/`. No manual setup is required. `adb` is optional
 (only used to install on a connected Quest).
 
 ```bash
 cd mod
-./latest.sh                # creates ./temp, grabs latest upstream APK, checks if supported
+./latest.sh                # creates ./war, grabs latest upstream APK FRESH, checks if supported
 ./setup.sh                 # fetch/skip download, dump metadata, resolve symbols, build, sign, update site
 ./setup.sh --serve         # same + local dashboard at http://127.0.0.1:8090/
 ./setup.sh --check         # only compare upstream version with supported version
@@ -44,15 +44,15 @@ python3 warrr.py build     # rebuild locally from existing dump / source APK
 `./setup.sh` performs the following:
 
 1. Reads the upstream release page and extracts the current download filename/version/date.
-2. Reuses a matching local APK or downloads the upstream APK into `downloads/` (user-supplied content).
-3. Extracts `libil2cpp.so` and `global-metadata.dat` into `meta/` and runs the vendored metadata dumper.
+2. Always grabs the latest upstream APK fresh into `./war/` (unless `--reuse`), then wipes stale work files.
+3. Extracts `libil2cpp.so` and `global-metadata.dat` into `war/meta/` and runs the vendored metadata dumper (`war/meta/dump/dump.cs`).
 4. Resolves patch symbols from `patch_targets.json` against the fresh dump (`resolved_patches.json`);
    any missing symbol aborts the build.
 5. Rebuilds the arm64 OpenXR layer with the NDK.
 6. Applies the configured instruction patches using ELF program-header mapping, packages the layer
    manifest + shared object, zipaligns and signs with APK Signature Scheme v3.
-7. Writes `build_info.json` (version, patch count, SHA-256, timestamp); the local dashboard and preview
-   read `/build_info.json` to display the current build.
+7. Writes `war/THE_WARRR_<ver>_stealth.apk`, `build_info.json` (also mirrored to `war/`) and updates the
+   local dashboard/preview `/build_info.json`.
 8. Installs over ADB when invoked via `setup.sh` and a device is connected.
 
 ## Architecture notes

@@ -10,6 +10,7 @@ layer/build/
 meta/
 downloads/
 temp/
+war/
 menu_preview/
 tools/il2cppdumper/dump.cs
 tools/il2cppdumper/script.json

@@ -154,7 +154,9 @@ def build():
     if not os.path.exists(src_apk):
         raise RuntimeError(f"Original APK not found: {src_apk} (run warrr.py update to download it)")
 
-    dump_path = os.path.join(ROOT, "meta", "dump", "dump.cs")
+    dump_path = os.environ.get("WARRR_DUMP", os.path.join(ROOT, "war", "meta", "dump", "dump.cs"))
+    if not os.path.exists(dump_path):
+        dump_path = os.path.join(ROOT, "meta", "dump", "dump.cs")  # legacy local cache
     resolved = None
     try:
         resolved = resolve_targets(dump_path)
