@@ -51,13 +51,3 @@ jobs:
             patch_manifest.json
             resolved_patches.json
           if-no-files-found: error
-
-      # Optional: publish a GitHub Release when a tag v* is pushed.
-      - name: Publish tagged release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            THE_WARRR_*_stealth.apk
-            build_info.json
-            patch_manifest.json
