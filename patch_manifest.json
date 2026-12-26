@@ -1,240 +1,268 @@
 [
   {
     "symbol": "FairPlay::get_Failed",
-    "va": "0x1989630",
-    "file_off": "0x1985630",
+    "va": "0x1a0ff30",
+    "file_off": "0x1a0bf30",
     "old": "fe0f1ef8f44f01a9",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "FairPlay::get_Elsewhere",
-    "va": "0x1989754",
-    "file_off": "0x1985754",
+    "va": "0x1a0fff4",
+    "file_off": "0x1a0bff4",
     "old": "fe0f1ef8f44f01a9",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "FairPlay::get_Checked",
-    "va": "0x1989878",
-    "file_off": "0x1985878",
+    "va": "0x1a10088",
+    "file_off": "0x1a0c088",
     "old": "fe0f1ef8f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "FairPlay::Update",
-    "va": "0x1989bc0",
-    "file_off": "0x1985bc0",
+    "va": "0x1a103f4",
+    "file_off": "0x1a0c3f4",
     "old": "ff0301d1e80b00fd",
     "new": "c0035fd6"
   },
   {
     "symbol": "FairPlay::OnApplicationPause",
-    "va": "0x19905c8",
-    "file_off": "0x198c5c8",
+    "va": "0x1a175a4",
+    "file_off": "0x1a135a4",
     "old": "e80f1efcfe0700f9",
     "new": "c0035fd6"
   },
   {
     "symbol": "GameCheck::get_Done",
-    "va": "0x1993118",
-    "file_off": "0x198f118",
+    "va": "0x1a1a530",
+    "file_off": "0x1a16530",
     "old": "fe0f1ef8f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "GameCheck::get_Over",
-    "va": "0x1993178",
-    "file_off": "0x198f178",
+    "va": "0x1a1a590",
+    "file_off": "0x1a16590",
     "old": "fe0f1ef8f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "GameCheck::get_Bad",
-    "va": "0x1993230",
-    "file_off": "0x198f230",
+    "va": "0x1a1a6fc",
+    "file_off": "0x1a166fc",
     "old": "fe0f1ef8f44f01a9",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "GameCheck::get_Unsure",
-    "va": "0x19932e4",
-    "file_off": "0x198f2e4",
+    "va": "0x1a1a7b0",
+    "file_off": "0x1a167b0",
     "old": "fe0f1ef8f44f01a9",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "GameCheck::Begin",
-    "va": "0x1993808",
-    "file_off": "0x198f808",
+    "va": "0x1a1ae44",
+    "file_off": "0x1a16e44",
     "old": "fe57bea9f44f01a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "<CheckGame>d__97::MoveNext",
-    "va": "0x193e710",
-    "file_off": "0x193a710",
+    "va": "0x19b472c",
+    "file_off": "0x19b072c",
     "old": "ff4301d1e923016d",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "SessionRules::get_Unlocked",
-    "va": "0x19cb418",
-    "file_off": "0x19c7418",
+    "va": "0x1a617d0",
+    "file_off": "0x1a5d7d0",
     "old": "00404139c0035fd6",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::get_Allowed",
-    "va": "0x19cb50c",
-    "file_off": "0x19c750c",
+    "va": "0x1a618c4",
+    "file_off": "0x1a5d8c4",
     "old": "0840413968000034",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::IsMod",
-    "va": "0x19d209c",
-    "file_off": "0x19ce09c",
+    "va": "0x1a6909c",
+    "file_off": "0x1a6509c",
     "old": "fe57bea9f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::IsDev",
-    "va": "0x19d32c4",
-    "file_off": "0x19cf2c4",
+    "va": "0x1a6abe0",
+    "file_off": "0x1a66be0",
     "old": "fe57bea9f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::IsTrial",
-    "va": "0x19d333c",
-    "file_off": "0x19cf33c",
-    "old": "fe57bea9f44f01a9",
+    "va": "0x1a6af6c",
+    "file_off": "0x1a66f6c",
+    "old": "fe0f1ef8f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::Barred",
-    "va": "0x19d37a0",
-    "file_off": "0x19cf7a0",
+    "va": "0x1a6ad30",
+    "file_off": "0x1a66d30",
     "old": "fe0f1ef8f44f01a9",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "SessionRules::Blocked",
-    "va": "0x19d569c",
-    "file_off": "0x19d169c",
-    "old": "ff4301d1e80b00fd",
+    "va": "0x1a6d4d0",
+    "file_off": "0x1a694d0",
+    "old": "ff4301d1e81300fd",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "SessionRules::TryUnlock",
-    "va": "0x19d55cc",
-    "file_off": "0x19d15cc",
+    "va": "0x1a6d3e8",
+    "file_off": "0x1a693e8",
     "old": "fe57bea9f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "Reports::Submit",
-    "va": "0x19bd3e0",
-    "file_off": "0x19b93e0",
+    "va": "0x1a5394c",
+    "file_off": "0x1a4f94c",
     "old": "ff0302d1fe6f03a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "Postbox::Post",
-    "va": "0x19b2408",
-    "file_off": "0x19ae408",
-    "old": "ffc301d1fd7b01a9",
+    "va": "0x1a48cf8",
+    "file_off": "0x1a44cf8",
+    "old": "fe57bea9f44f01a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "WarNet::Apply",
-    "va": "0x19677d8",
-    "file_off": "0x19637d8",
+    "va": "0x19dfe00",
+    "file_off": "0x19dbe00",
     "old": "ec0f19fceb2b016d",
     "new": "c0035fd6"
   },
   {
     "symbol": "WarNet::HurtSelf",
-    "va": "0x1967c20",
-    "file_off": "0x1963c20",
+    "va": "0x19e0278",
+    "file_off": "0x19dc278",
     "old": "eb2bbb6de923016d",
     "new": "c0035fd6"
   },
   {
     "symbol": "WarNet::Bleed",
-    "va": "0x196d1c8",
-    "file_off": "0x19691c8",
+    "va": "0x19e59d4",
+    "file_off": "0x19e19d4",
     "old": "e80f1dfcfe0700f9",
     "new": "c0035fd6"
   },
   {
     "symbol": "WarNet::Wreck",
-    "va": "0x1967dc8",
-    "file_off": "0x1963dc8",
+    "va": "0x19e0420",
+    "file_off": "0x19dc420",
     "old": "ea0f1cfce9a3006d",
     "new": "c0035fd6"
   },
   {
     "symbol": "Jumpscare::Handle",
-    "va": "0x192972c",
-    "file_off": "0x192572c",
+    "va": "0x199f48c",
+    "file_off": "0x199b48c",
     "old": "e80f1dfcfe5701a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "Jumpscare::Show",
-    "va": "0x1929878",
-    "file_off": "0x1925878",
+    "va": "0x199f600",
+    "file_off": "0x199b600",
     "old": "fe57bea9f44f01a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "MonsterStalker::<Jumpscare>d__75::MoveNext",
-    "va": "0x18b13c4",
-    "file_off": "0x18ad3c4",
+    "va": "0x1912910",
+    "file_off": "0x190e910",
     "old": "ff0303d1ec3b00fd",
     "new": "00008052c0035fd6"
   },
   {
     "symbol": "SessionRules::Handle",
-    "va": "0x19d7578",
-    "file_off": "0x19d3578",
+    "va": "0x1a6f86c",
+    "file_off": "0x1a6b86c",
     "old": "ff0301d1fe5f01a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "Smite::Handle",
-    "va": "0x194c140",
-    "file_off": "0x1948140",
+    "va": "0x19c22b8",
+    "file_off": "0x19be2b8",
     "old": "fe0f1cf8f85f01a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "Smite::Leave",
-    "va": "0x194c338",
-    "file_off": "0x1948338",
+    "va": "0x19c24e4",
+    "file_off": "0x19be4e4",
     "old": "fe0f1df8f65701a9",
     "new": "c0035fd6"
   },
   {
     "symbol": "GodMode::get_May",
-    "va": "0x199763c",
-    "file_off": "0x199363c",
+    "va": "0x1a2707c",
+    "file_off": "0x1a2307c",
     "old": "fe0f1ef8f44f01a9",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::get_CanHand",
-    "va": "0x19d362c",
-    "file_off": "0x19cf62c",
-    "old": "fe0f1ef8f44f01a9",
+    "va": "0x1a6abc4",
+    "file_off": "0x1a66bc4",
+    "old": "0840413968000034",
     "new": "20008052c0035fd6"
   },
   {
     "symbol": "SessionRules::get_CanMake",
-    "va": "0x19d36ac",
-    "file_off": "0x19cf6ac",
-    "old": "fe0f1ef8f44f01a9",
+    "va": "0x1a6abd8",
+    "file_off": "0x1a66bd8",
+    "old": "6100805201000014",
     "new": "20008052c0035fd6"
+  },
+  {
+    "symbol": "AntiCheat::DetectMods",
+    "va": "0x1a01b58",
+    "file_off": "0x19fdb58",
+    "old": "fe0f1ff8e1031faa",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "AntiCheat::IsCheater",
+    "va": "0x1a01b70",
+    "file_off": "0x19fdb70",
+    "old": "fe0f1ff8e1031faa",
+    "new": "00008052c0035fd6"
+  },
+  {
+    "symbol": "AntiCheat::KickPlayer",
+    "va": "0x1a01b88",
+    "file_off": "0x19fdb88",
+    "old": "fe57bea9f44f01a9",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "AntiCheat::BanPlayer",
+    "va": "0x1a01bf8",
+    "file_off": "0x19fdbf8",
+    "old": "fe57bea9f44f01a9",
+    "new": "c0035fd6"
   }
 ]

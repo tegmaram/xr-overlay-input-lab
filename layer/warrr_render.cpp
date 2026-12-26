@@ -640,7 +640,7 @@ static void draw_ui(float width, float height) {
     // Minimal header.
     draw_fit_text(dl, p0 + ImVec2(0, 0), 260.0f, IM_COL32(245, 247, 250, 255), "THE WARRR");
     char fps[32];
-    snprintf(fps, sizeof(fps), "%.0f FPS · 1.26", ImGui::GetIO().Framerate);
+    snprintf(fps, sizeof(fps), "%.0f FPS · 2.9", ImGui::GetIO().Framerate);
     const float fw = g_fontSmall ? g_fontSmall->CalcTextSizeA(15.0f, 1000.0f, 0.0f, fps).x : 0.0f;
     if (g_fontSmall) draw_fit_text(dl, p0 + ImVec2(contentW - fw, 6.0f), fw + 2.0f, IM_COL32(130, 142, 160, 255), fps, g_fontSmall, 15.0f);
     ImGui::Dummy(ImVec2(1.0f, 28.0f));
@@ -799,6 +799,7 @@ static void draw_ui(float width, float height) {
             g_mod_state.chaos_gift = g_mod_state.chaos_blast = g_mod_state.chaos_damage = false;
             g_mod_state.speed_mult = 1.0f; g_mod_state.jump_mult = 1.0f; g_mod_state.long_arms = 1.0f;
             g_mod_state.no_stick = false;
+            g_mod_state.badge_spoof = -1;
             if (g_mod_state.feature_fly) { g_mod_state.feature_fly = false; g_mod_state.req_fly = 1; }
         }
 
@@ -858,9 +859,12 @@ static void draw_ui(float width, float height) {
                 min_toggle("autoheal", "AUTO HEAL (KEEP HP FULL)", &g_mod_state.auto_heal, cw);
                 min_slider("gvol", "IN-GAME AUDIO (SFX / MUSIC)", &g_mod_state.game_volume, 0.0f, 100.0f, "%.0f%%", cw);
                 min_slider("vvol", "VOICE VOLUME (REMOTE PLAYERS)", &g_mod_state.voice_volume, 1.0f, 2.0f, "%.2fx", cw);
+                min_slider("loudg", "2.9 LOUDNESS GAME VOLUME", &g_mod_state.loudness_game, 0.0f, 100.0f, "%.0f%%", cw);
+                min_slider("loudm", "2.9 LOUDNESS EXTRA MIX", &g_mod_state.loudness_mix, 0.0f, 100.0f, "%.0f%%", cw);
                 if (g_fontSmall) {
                     ImGui::PushFont(g_fontSmall, 15.0f);
                     ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Voices ignore the In-Game Audio slider and stay at your Voice Volume.");
+                    ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "2.9 Loudness applies to the new AudioSource manager and persists game volume.");
                     ImGui::PopFont();
                 }
                 const float bw = (cw - 8.0f) * 0.5f;
@@ -1013,6 +1017,77 @@ static void draw_ui(float width, float height) {
                         "Fresh name every rejoin; fresh EOS ID only when you have no in-game badge (badges stay intact).");
                     ImGui::PopFont();
                 }
+            }
+        }
+
+        {
+            static const char* kSpoofNames[11] = {
+                "OFF (REAL)", "NONE", "OWNER", "CREATOR", "MOD", "TRIAL",
+                "DEV", "MANAGER", "HEAD ADMIN", "ADMIN", "HEAD MOD"
+            };
+            static const int kSpoofVals[11] = { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+            auto spoof_idx = [](int v) -> int {
+                for (int i = 0; i < 11; i++) if (kSpoofVals[i] == v) return i;
+                return 0;
+            };
+            const int cur = spoof_idx(g_mod_state.badge_spoof);
+            char sum[128];
+            const int realIdx = (g_bridge_frame.local_badge >= 0 && g_bridge_frame.local_badge <= 9)
+                                    ? g_bridge_frame.local_badge + 1 : 0;
+            snprintf(sum, sizeof(sum), "real %s · local spoof %s", kSpoofNames[realIdx], kSpoofNames[cur]);
+            if (group_header("g_badge", "BADGE / RANK (2.9)", sum, false)) {
+                if (g_fontSmall) {
+                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::TextColored(ImVec4(0.80f, 0.66f, 0.42f, 1.0f),
+                        "LOCAL CLIENT ONLY: patches your own rank/badge display + staff checks.");
+                    ImGui::TextColored(ImVec4(0.80f, 0.66f, 0.42f, 1.0f),
+                        "Other players validate RSA-signed badge proofs and keep seeing your real badge.");
+                    ImGui::PopFont();
+                }
+                const float bw = (cw - 8.0f) * 0.5f;
+                int next = cur;
+                if (min_button("PREV RANK", bw, 34.0f)) next = (cur + 10) % 11;
+                ImGui::SameLine(0.0f, 8.0f);
+                if (min_button("NEXT RANK", bw, 34.0f)) next = (cur + 1) % 11;
+                g_mod_state.badge_spoof = kSpoofVals[next];
+                if (min_button("RESET TO REAL BADGE", cw, 34.0f, MB_BLUE)) g_mod_state.badge_spoof = -1;
+                const float qw = (cw - 18.0f) / 4.0f;
+                if (min_button("OWNER", qw, 32.0f, MB_PURPLE)) g_mod_state.badge_spoof = 1;
+                ImGui::SameLine(0.0f, 6.0f);
+                if (min_button("DEV", qw, 32.0f, MB_PURPLE)) g_mod_state.badge_spoof = 5;
+                ImGui::SameLine(0.0f, 6.0f);
+                if (min_button("ADMIN", qw, 32.0f, MB_PURPLE)) g_mod_state.badge_spoof = 8;
+                ImGui::SameLine(0.0f, 6.0f);
+                if (min_button("HEADMOD", qw, 32.0f, MB_PURPLE)) g_mod_state.badge_spoof = 9;
+                if (g_fontSmall) {
+                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::TextColored(ImVec4(0.55f, 0.78f, 1.0f, 1.0f), "SELECTED: %s", kSpoofNames[spoof_idx(g_mod_state.badge_spoof)]);
+                    ImGui::PopFont();
+                }
+            }
+        }
+
+        {
+            char sum[128];
+            snprintf(sum, sizeof(sum), "small %d / tiny %d · crew %d · stranger %.0fs",
+                     g_mod_state.room_small, g_mod_state.room_tiny,
+                     g_mod_state.pn_max_crew, g_mod_state.pn_stranger_time);
+            if (group_header("g_29tune", "2.9 ROOM / CREW TUNING", sum, false)) {
+                if (g_fontSmall) {
+                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f),
+                        "Live 2.9 fields: RoomManager smallRoom/tinyRoom/gather*, PlayerNetwork maxCrew/strangerTime.");
+                    ImGui::PopFont();
+                }
+                section_label("ROOMMANAGER");
+                min_slider_int("rsmall", "SMALL ROOM", &g_mod_state.room_small, 0, 64, "%d", cw);
+                min_slider_int("rtiny", "TINY ROOM", &g_mod_state.room_tiny, 0, 64, "%d", cw);
+                min_slider("rgevery", "GATHER EVERY (s)", &g_mod_state.room_gather_every, 0.0f, 300.0f, "%.1f s", cw);
+                min_slider("rgafter", "GATHER AFTER (s)", &g_mod_state.room_gather_after, 0.0f, 120.0f, "%.1f s", cw);
+                min_slider("rgn", "GATHER NOTICE (s)", &g_mod_state.room_gather_notice, 0.0f, 120.0f, "%.1f s", cw);
+                section_label("PLAYERNETWORK");
+                min_slider_int("maxcrew", "MAX CREW", &g_mod_state.pn_max_crew, 0, 64, "%d", cw);
+                min_slider("stranger", "STRANGER TIME (s)", &g_mod_state.pn_stranger_time, 0.0f, 600.0f, "%.1f s", cw);
             }
         }
 

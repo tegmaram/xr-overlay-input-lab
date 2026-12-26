@@ -49,7 +49,7 @@ if tp.exists():
     except Exception:
         pass
 if not supported:
-    supported = "1.26"
+    supported = "2.9"
 
 def opener():
     cj = http.cookiejar.CookieJar()
@@ -64,8 +64,8 @@ title = html.unescape(re.sub(r"<[^>]+>", "", title_m.group(1))).strip() if title
 page_version_m = re.search(r"\(([0-9]+(?:\.[0-9]+)*)", title)
 upload_name_m = re.search(r'title="([^"]+\.apk)"', page)
 upload_name = html.unescape(upload_name_m.group(1)) if upload_name_m else ""
-upload_version_m = re.search(r"THE WARRR\s+([0-9]+(?:\.[0-9]+)*)", upload_name)
-upload_version = upload_version_m.group(1) if upload_version_m else ""
+upload_version_m = re.search(r"(?:THE WARRR\s+|\bv)([0-9]+(?:\.[0-9]+)*)", upload_name, re.I)
+upload_version = upload_version_m.group(1) if upload_version_m else (page_version_m.group(1) if page_version_m else "")
 upload_id_m = re.search(r'data-upload_id="(\d+)"', page)
 upload_id = upload_id_m.group(1) if upload_id_m else ""
 updated_m = re.search(r'>Updated</td>\s*<td>\s*<abbr title="([^"]+)"', page, re.S)

@@ -85,7 +85,7 @@ def find_java_home(auto=True):
     if j:
         real = Path(j).resolve()
         cands.append(str(real.parent.parent))
-    cands += [str(TOOLS / "jdk"), "/home/erik/Documents/gilla/toolchain/jdk/jdk-21.0.13.1+2"]
+    cands += [str(TOOLS / "jdk"), str(Path.home() / "Documents/gilla/toolchain/jdk/jdk-21.0.13.1+2")]
     for c in cands:
         if _java_works(c):
             return c
@@ -160,7 +160,7 @@ def find_build_tools(auto=True):
     if w:
         cands.append(str(Path(w).resolve().parent))
     # Optional pre-existing local SDK (if present); otherwise auto-downloaded.
-    legacy_bt = Path("/home/erik/Documents/gilla/toolchain/android/sdk/build-tools")
+    legacy_bt = Path.home() / "Documents/gilla/toolchain/android/sdk/build-tools"
     if legacy_bt.exists():
         for ver in sorted(legacy_bt.iterdir(), reverse=True):
             cands.append(str(ver))
@@ -230,7 +230,7 @@ def find_ndk_bin(auto=True):
     if os.environ.get("WARRR_NDK_BIN") and (Path(os.environ["WARRR_NDK_BIN"]) / "aarch64-linux-android29-clang++").exists():
         return os.environ["WARRR_NDK_BIN"]
     roots = [os.environ.get("ANDROID_NDK_HOME"), os.environ.get("ANDROID_NDK_ROOT"),
-             os.environ.get("ANDROID_NDK"), "/home/erik/Documents/gilla/toolchain/android/ndk"]
+             os.environ.get("ANDROID_NDK"), str(Path.home() / "Documents/gilla/toolchain/android/ndk")]
     for base in (os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT")):
         if base and (Path(base) / "ndk").exists():
             for v in sorted((Path(base) / "ndk").iterdir(), reverse=True):
@@ -268,7 +268,7 @@ def find_ndk_bin(auto=True):
 def find_dotnet(auto=True):
     cands = [os.environ.get("DOTNET"), shutil.which("dotnet"),
              str(TOOLS / "dotnet" / "dotnet"),
-             "/home/erik/.local/share/Steam/steamapps/common/sbox/bin/dotnet/dotnet",
+             str(Path.home() / ".local/share/Steam/steamapps/common/sbox/bin/dotnet/dotnet"),
              str(Path.home() / ".dotnet" / "dotnet")]
     for c in cands:
         if c and os.path.exists(c):

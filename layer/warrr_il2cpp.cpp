@@ -195,6 +195,7 @@ struct Ctx {
     void* cls_playerstats = nullptr;
     void* cls_rules = nullptr;
     void* cls_badges = nullptr;
+    void* cls_loudness = nullptr;
 
     // static/instance fields
     void* f_player_inst = nullptr;
@@ -215,6 +216,15 @@ struct Ctx {
     void* f_rooms_inst = nullptr;
     void* f_rooms_status = nullptr;
     void* f_rooms_code = nullptr;
+    void* f_rooms_small = nullptr;
+    void* f_rooms_tiny = nullptr;
+    void* f_rooms_gather_every = nullptr;
+    void* f_rooms_gather_after = nullptr;
+    void* f_rooms_gather_notice = nullptr;
+    void* f_pn_max_crew = nullptr;
+    void* f_pn_stranger_time = nullptr;
+    void* f_badges_mine = nullptr;
+    void* f_badges_myid = nullptr;
 
     // RemotePlayer fields
     void* f_rp_id = nullptr;
@@ -243,7 +253,6 @@ struct Ctx {
     // Gun fields
     void* f_gun_muzzle = nullptr;
     void* f_gun_title = nullptr;
-    void* f_gun_type = nullptr;
     void* f_gun_capacity = nullptr;
     void* f_gun_damage = nullptr;
     void* f_gun_spread = nullptr;
@@ -349,7 +358,36 @@ struct Ctx {
     void* m_eos_get_connect = nullptr;
     void* f_rules_inst = nullptr;
     void* f_rules_unlocked = nullptr;
+    void* f_rules_crew = nullptr;
     void* m_badges_get_mine = nullptr;
+    void* m_badges_of = nullptr;
+    void* m_badges_make_held = nullptr;
+    void* m_rules_get_crew = nullptr;
+    void* m_loud_get_game = nullptr;
+    void* m_loud_set_game = nullptr;
+    void* m_loud_get_mix = nullptr;
+    void* m_loud_set_mix = nullptr;
+    // 2.9 feature state/init trackers
+    bool room_tuning_init = false;
+    bool crew_tuning_init = false;
+    bool loudness_init = false;
+    float last_loud_game = -1.0f;
+    float last_loud_mix = -1.0f;
+    // badge/rank local spoof state
+    bool spoof_mine_saved = false;
+    void* spoof_mine_orig = nullptr;
+    void* spoof_mine_active = nullptr;
+    bool spoof_myid_saved = false;
+    void* spoof_myid_orig = nullptr;
+    bool spoof_myid_created = false;
+    void* spoof_crew_obj = nullptr;
+    bool spoof_crew_have_orig = false;
+    bool spoof_crew_added = false;
+    int spoof_crew_index = -1;
+    int spoof_crew_orig_kind = 0;
+    char spoof_local_id[96] = {};
+    int spoof_applied_badge = -2;
+    double last_badge_spoof_ms = 0.0;
     int rotate_state = 0;          // 0 idle, 1 deleting device id, 2 relogin
     double rotate_ms = 0.0;
     double leave_seen_ms = 0.0;
@@ -521,8 +559,68 @@ int static_i32(void* field) {
 void set_static_u8(void* field, uint8_t v) {
     if (field && api.field_static_set_value) api.field_static_set_value(field, &v);
 }
+void* find_method(void* cls, const char* name, int argc, int checkIdx = -1, const char* checkParam = nullptr);
+
 void set_static_i32(void* field, int32_t v) {
     if (field && api.field_static_set_value) api.field_static_set_value(field, &v);
+}
+void set_static_obj(void* field, void* v) {
+    if (field && api.field_static_set_value) { void* p = v; api.field_static_set_value(field, &p); }
+}
+void* find_obj_field(void* obj, const char* name) {
+    if (!obj || !name || !api.object_get_class || !api.class_get_field_from_name) return nullptr;
+    return api.class_get_field_from_name(api.object_get_class(obj), name);
+}
+bool list_i32_get(void* list, int idx, int* out) {
+    if (!list || idx < 0) return false;
+    const int32_t n = *(int32_t*)((char*)list + 0x18);
+    if (idx >= n) return false;
+    void* arr = *(void**)((char*)list + 0x10);
+    if (!arr) return false;
+    if (out) *out = *(int32_t*)((char*)arr + 0x20 + (size_t)idx * 4);
+    return true;
+}
+bool list_i32_set(void* list, int idx, int32_t v) {
+    if (!list || idx < 0) return false;
+    const int32_t n = *(int32_t*)((char*)list + 0x18);
+    if (idx >= n) return false;
+    void* arr = *(void**)((char*)list + 0x10);
+    if (!arr) return false;
+    *(int32_t*)((char*)arr + 0x20 + (size_t)idx * 4) = v;
+    return true;
+}
+int list_str_index_of(void* list, const char* s) {
+    if (!list || !s || !api.string_new || !api.object_get_class) return -1;
+    void* str = api.string_new(s);
+    void* m = find_method(api.object_get_class(list), "IndexOf", 1);
+    if (!str || !m) return -1;
+    void* args[1] = { str };
+    void* r = invoke(m, list, args, "List<string>.IndexOf");
+    return r ? read_i32_boxed(r) : -1;
+}
+void list_str_add(void* list, const char* s) {
+    if (!list || !s || !api.string_new || !api.object_get_class) return;
+    void* str = api.string_new(s);
+    void* m = find_method(api.object_get_class(list), "Add", 1);
+    if (!str || !m) return;
+    void* args[1] = { str };
+    invoke(m, list, args, "List<string>.Add");
+}
+void list_i32_add(void* list, int v) {
+    if (!list || !api.object_get_class) return;
+    void* m = find_method(api.object_get_class(list), "Add", 1);
+    if (!m) return;
+    int32_t val = v;
+    void* args[1] = { &val };
+    invoke(m, list, args, "List<int>.Add");
+}
+void list_remove_at(void* list, int idx) {
+    if (!list || idx < 0 || !api.object_get_class) return;
+    void* m = find_method(api.object_get_class(list), "RemoveAt", 1);
+    if (!m) return;
+    int32_t val = idx;
+    void* args[1] = { &val };
+    invoke(m, list, args, "List.RemoveAt");
 }
 void set_last_action(const char* fmt, ...) {
     char buf[128];
@@ -566,7 +664,7 @@ const char* class_name_of(void* obj) {
     return api.class_get_name(api.object_get_class(obj));
 }
 
-void* find_method(void* cls, const char* name, int argc, int checkIdx = -1, const char* checkParam = nullptr) {
+void* find_method(void* cls, const char* name, int argc, int checkIdx, const char* checkParam) {
     if (!cls) return nullptr;
     if (checkIdx >= 0 && api.class_get_methods && api.method_get_name) {
         void* iter = nullptr;
@@ -784,17 +882,16 @@ void refresh_catalog() {
             CatCtx* c = (CatCtx*)user;
             if (!e || c->n >= 32) return;
             char nm[48] = {0};
+            // Armory.MakePersonal/Give/GiveBelly index Armory.guns[] directly
+            // with this value. 1.29 template prefabs all report Gun.typeIndex=0,
+            // which made every spawner entry resolve to guns[0] (Glock). Use
+            // the original array slot instead; Make() writes typeIndex itself
+            // on the spawned clone.
             int typeIndex = idx;
             const char* cn = class_name_of(e);
             if (cn && strstr(cn, "Gun")) {
                 void* title = ctx.f_gun_title ? field_obj(e, ctx.f_gun_title) : nullptr;
                 if (title) read_string(title, nm, sizeof(nm));
-                // Use the gun's real typeIndex for Armory.MakePersonal / Give,
-                // not the array slot (important if the catalog is sparse).
-                if (ctx.f_gun_type) {
-                    int ti = field_i32(e, ctx.f_gun_type);
-                    if (ti >= 0) typeIndex = ti;
-                }
             }
             if (!nm[0] && ctx.m_obj_get_name) {
                 void* rs = invoke(ctx.m_obj_get_name, e, nullptr, "Object.get_name");
@@ -908,12 +1005,12 @@ bool init_bridge() {
     ctx.cls_warnet = find_cls("", "WarNet");
     ctx.cls_teams = find_cls("", "Teams");
     ctx.cls_gunhands = find_cls("", "GunHands");
-    ctx.cls_hand = find_cls("", "Hand");
+    ctx.cls_hand = find_cls("", "$QseWeQ");
     ctx.cls_gun = find_cls("", "Gun");
     ctx.cls_armory = find_cls("", "Armory");
     ctx.cls_mimic = find_cls("", "MimicBot");
     ctx.cls_rockets = find_cls("", "Rockets");
-    ctx.cls_god = find_cls("", "GodMode");
+    ctx.cls_god = find_cls("", "$cZihgO");
     ctx.cls_modtools = find_cls("", "ModTools");
     ctx.cls_camera = find_cls("UnityEngine", "Camera");
     ctx.cls_transform = find_cls("UnityEngine", "Transform");
@@ -922,8 +1019,8 @@ bool init_bridge() {
     ctx.cls_physics = find_cls("UnityEngine", "Physics");
     ctx.cls_rigidbody = find_cls("UnityEngine", "Rigidbody");
     ctx.cls_object = find_cls("UnityEngine", "Object");
-    ctx.cls_fairplay = find_cls("", "FairPlay");
-    ctx.cls_killgift = find_cls("", "KillGift");
+    ctx.cls_fairplay = find_cls("", "$nrbnta");
+    ctx.cls_killgift = find_cls("", "$fUyeGG");
     ctx.cls_smite = find_cls("", "Smite");
     ctx.cls_jumpscare = find_cls("", "Jumpscare");
     ctx.cls_mapvote = find_cls("", "MapVote");
@@ -936,7 +1033,8 @@ bool init_bridge() {
     ctx.cls_eosmanager = find_cls("", "EOSManager");
     ctx.cls_playerstats = find_cls("", "PlayerStats");
     ctx.cls_rules = find_cls("", "SessionRules");
-    ctx.cls_badges = find_cls("", "Badges");
+    ctx.cls_badges = find_cls("", "$ONdImP");
+    ctx.cls_loudness = find_cls("", "Loudness");
 
     for (void* c : {ctx.cls_player, ctx.cls_player_net, ctx.cls_remote, ctx.cls_warnet, ctx.cls_teams,
                     ctx.cls_gunhands, ctx.cls_hand, ctx.cls_gun, ctx.cls_armory, ctx.cls_mimic,
@@ -944,71 +1042,77 @@ bool init_bridge() {
                     ctx.cls_physics, ctx.cls_rigidbody, ctx.cls_killgift, ctx.cls_smite, ctx.cls_jumpscare,
                     ctx.cls_mapvote, ctx.cls_gamemodes, ctx.cls_traitors, ctx.cls_rooms, ctx.cls_audiolistener,
                     ctx.cls_audiosource, ctx.cls_voicespeaker, ctx.cls_eosmanager, ctx.cls_playerstats,
-                    ctx.cls_rules, ctx.cls_badges}) rc(c);
+                    ctx.cls_rules, ctx.cls_badges, ctx.cls_loudness}) rc(c);
 
-    ctx.f_player_inst = ff(ctx.cls_player, "_instance");
+    ctx.f_player_inst = ff(ctx.cls_player, "$YKzldz");
     ctx.f_pl_left = ff(ctx.cls_player, "leftHandTransform");
     ctx.f_pl_right = ff(ctx.cls_player, "rightHandTransform");
     ctx.f_pl_vel_limit = ff(ctx.cls_player, "velocityLimit");
     ctx.f_pl_max_jump = ff(ctx.cls_player, "maxJumpSpeed");
     ctx.f_pl_jump_mult = ff(ctx.cls_player, "jumpMultiplier");
     ctx.f_pl_max_arm = ff(ctx.cls_player, "maxArmLength");
-    ctx.f_pn_inst = ff(ctx.cls_player_net, "<Instance>k__BackingField");
-    ctx.f_pn_players = ff(ctx.cls_player_net, "players");
-    ctx.m_pn_get_players = fm(ctx.cls_player_net, "get_Players", 0);
-    ctx.m_pn_get_localid = fm(ctx.cls_player_net, "get_LocalId", 0);
-    ctx.f_wn_inst = ff(ctx.cls_warnet, "<Instance>k__BackingField");
-    ctx.f_wn_health = ff(ctx.cls_warnet, "health");
+    ctx.f_pn_inst = ff(ctx.cls_player_net, "$uZsViJ");
+    ctx.f_pn_players = ff(ctx.cls_player_net, "$XlRGPu");
+    ctx.f_pn_max_crew = ff(ctx.cls_player_net, "maxCrew");
+    ctx.f_pn_stranger_time = ff(ctx.cls_player_net, "strangerTime");
+    ctx.m_pn_get_players = fm(ctx.cls_player_net, "$WcRRJb", 0);
+    ctx.m_pn_get_localid = fm(ctx.cls_player_net, "$VOIfHX", 0);
+    ctx.f_wn_inst = ff(ctx.cls_warnet, "$gVFkZN");
+    ctx.f_wn_health = ff(ctx.cls_warnet, "$aoTjzc");
     ctx.f_wn_maxhealth = ff(ctx.cls_warnet, "maxHealth");
-    ctx.f_wn_dead = ff(ctx.cls_warnet, "dead");
-    ctx.f_wn_kills = ff(ctx.cls_warnet, "<Kills>k__BackingField");
-    ctx.f_wn_deaths = ff(ctx.cls_warnet, "<Deaths>k__BackingField");
-    ctx.f_teams_inst = ff(ctx.cls_teams, "<Instance>k__BackingField");
-    ctx.f_teams_local = ff(ctx.cls_teams, "<Local>k__BackingField");
-    ctx.f_gh_inst = ff(ctx.cls_gunhands, "<Instance>k__BackingField");
+    ctx.f_wn_dead = ff(ctx.cls_warnet, "$JaPsCt");
+    ctx.f_wn_kills = ff(ctx.cls_warnet, "$ROTcOj");
+    ctx.f_wn_deaths = ff(ctx.cls_warnet, "$aHROCZ");
+    ctx.f_teams_inst = ff(ctx.cls_teams, "$IOsZGL");
+    ctx.f_teams_local = ff(ctx.cls_teams, "$Yaekjc");
+    ctx.f_gh_inst = ff(ctx.cls_gunhands, "$rFJjwy");
     ctx.f_gh_hands = ff(ctx.cls_gunhands, "hands");
-    ctx.f_armory_inst = ff(ctx.cls_armory, "<Instance>k__BackingField");
+    ctx.f_armory_inst = ff(ctx.cls_armory, "$VnPgvg");
     ctx.f_armory_guns = ff(ctx.cls_armory, "guns");
-    ctx.f_mimic_inst = ff(ctx.cls_mimic, "<Instance>k__BackingField");
-    ctx.f_rockets_inst = ff(ctx.cls_rockets, "<Instance>k__BackingField");
-    ctx.f_mapvote_inst = ff(ctx.cls_mapvote, "<Instance>k__BackingField");
-    ctx.f_gamemodes_inst = ff(ctx.cls_gamemodes, "<Instance>k__BackingField");
-    ctx.f_traitors_inst = ff(ctx.cls_traitors, "<Instance>k__BackingField");
-    ctx.f_rooms_inst = ff(ctx.cls_rooms, "<Instance>k__BackingField");
-    ctx.f_rooms_status = ff(ctx.cls_rooms, "<Status>k__BackingField");
-    ctx.f_rooms_code = ff(ctx.cls_rooms, "<RoomCode>k__BackingField");
+    ctx.f_mimic_inst = ff(ctx.cls_mimic, "$bmOHZT");
+    ctx.f_rockets_inst = ff(ctx.cls_rockets, "$omFaEi");
+    ctx.f_mapvote_inst = ff(ctx.cls_mapvote, "$UamVUb");
+    ctx.f_gamemodes_inst = ff(ctx.cls_gamemodes, "$aNnsXC");
+    ctx.f_traitors_inst = ff(ctx.cls_traitors, "$LMzBMB");
+    ctx.f_rooms_inst = ff(ctx.cls_rooms, "$IyxVUb");
+    ctx.f_rooms_status = ff(ctx.cls_rooms, "$RmWViN");
+    ctx.f_rooms_code = ff(ctx.cls_rooms, "$thAwdv");
+    ctx.f_rooms_small = ff(ctx.cls_rooms, "smallRoom");
+    ctx.f_rooms_tiny = ff(ctx.cls_rooms, "tinyRoom");
+    ctx.f_rooms_gather_every = ff(ctx.cls_rooms, "gatherEvery");
+    ctx.f_rooms_gather_after = ff(ctx.cls_rooms, "gatherAfter");
+    ctx.f_rooms_gather_notice = ff(ctx.cls_rooms, "gatherNotice");
 
     ctx.f_rp_id = ff(ctx.cls_remote, "Id");
     ctx.f_rp_name = ff(ctx.cls_remote, "DisplayName");
     ctx.f_rp_head = ff(ctx.cls_remote, "head");
-    ctx.f_rp_team = ff(ctx.cls_remote, "<Team>k__BackingField");
-    ctx.f_rp_kills = ff(ctx.cls_remote, "<Kills>k__BackingField");
-    ctx.f_rp_deaths = ff(ctx.cls_remote, "<Deaths>k__BackingField");
-    ctx.f_rp_hasstate = ff(ctx.cls_remote, "hasState");
-    ctx.f_rp_voice = ff(ctx.cls_remote, "voice");
-    ctx.f_rp_speaker = ff(ctx.cls_remote, "speaker");
-    ctx.f_rp_earpiece = ff(ctx.cls_remote, "earpiece");
-    ctx.f_vs_source = ff(ctx.cls_voicespeaker, "<Source>k__BackingField");
+    ctx.f_rp_team = ff(ctx.cls_remote, "$xZVyJK");
+    ctx.f_rp_kills = ff(ctx.cls_remote, "$choPTJ");
+    ctx.f_rp_deaths = ff(ctx.cls_remote, "$hxpDMu");
+    ctx.f_rp_hasstate = ff(ctx.cls_remote, "$ClPXUZ");
+    ctx.f_rp_voice = ff(ctx.cls_remote, "$YbyUfO");
+    ctx.f_rp_speaker = ff(ctx.cls_remote, "$XEKAYe");
+    ctx.f_rp_earpiece = ff(ctx.cls_remote, "$HbJyXx");
+    ctx.f_vs_source = ff(ctx.cls_voicespeaker, "$CQyzbk");
 
-    ctx.f_hand_index = ff(ctx.cls_hand, "index");
-    ctx.f_hand_gun = ff(ctx.cls_hand, "gun");
+    ctx.f_hand_index = ff(ctx.cls_hand, "$ieOjYy");
+    ctx.f_hand_gun = ff(ctx.cls_hand, "$YEdzXN");
     ctx.f_gun_muzzle = ff(ctx.cls_gun, "muzzle");
     ctx.f_gun_title = ff(ctx.cls_gun, "title");
-    ctx.f_gun_type = ff(ctx.cls_gun, "typeIndex");
     ctx.f_gun_capacity = ff(ctx.cls_gun, "capacity");
     ctx.f_gun_damage = ff(ctx.cls_gun, "damage");
     ctx.f_gun_spread = ff(ctx.cls_gun, "spread");
     ctx.f_gun_firerate = ff(ctx.cls_gun, "fireRate");
     ctx.f_gun_kickback = ff(ctx.cls_gun, "kickBack");
     ctx.f_gun_kickup = ff(ctx.cls_gun, "kickUp");
-    ctx.f_gun_nextshot = ff(ctx.cls_gun, "nextShot");
+    ctx.f_gun_nextshot = ff(ctx.cls_gun, "$VXHHTS");
     ctx.f_gun_rounds = ff(ctx.cls_gun, "rounds");
     ctx.f_gun_chamber = ff(ctx.cls_gun, "chamber");
     ctx.f_gun_pellets = ff(ctx.cls_gun, "pellets");
     ctx.f_gun_range = ff(ctx.cls_gun, "range");
     ctx.f_gun_push = ff(ctx.cls_gun, "push");
 
-    ctx.f_modtools_inst = ff(ctx.cls_modtools, "<Instance>k__BackingField");
+    ctx.f_modtools_inst = ff(ctx.cls_modtools, "$GAZvUh");
     ctx.f_modtools_flyspeed = ff(ctx.cls_modtools, "flySpeed");
     ctx.f_modtools_fastspeed = ff(ctx.cls_modtools, "fastSpeed");
     ctx.f_modtools_reach = ff(ctx.cls_modtools, "reach");
@@ -1025,62 +1129,72 @@ bool init_bridge() {
     ctx.m_tr_get_forward = fm(ctx.cls_transform, "get_forward", 0);
     ctx.m_obj_get_name = fm(ctx.cls_object, "get_name", 0);
     ctx.m_physics_raycast = find_method(ctx.cls_physics, "Raycast", 5, 2, "hitInfo");
-    ctx.m_gun_shoot = fm(ctx.cls_gun, "Shoot", 0);
-    ctx.m_gun_pull = fm(ctx.cls_gun, "Pull", 2);
-    ctx.m_gun_refill = fm(ctx.cls_gun, "Refill", 0);
-    ctx.m_gh_give = fm(ctx.cls_gunhands, "Give", 2);
-    ctx.m_gh_give_belly = fm(ctx.cls_gunhands, "GiveBelly", 1);
-    ctx.m_armory_make_personal = fm(ctx.cls_armory, "MakePersonal", 3);
-    ctx.m_mimic_spawn = fm(ctx.cls_mimic, "Spawn", 0);
-    ctx.m_rockets_spawn = fm(ctx.cls_rockets, "Spawn", 5);
-    ctx.m_god_toggle = fm(ctx.cls_god, "Toggle", 0);
-    ctx.m_god_get_on = fm(ctx.cls_god, "get_On", 0);
-    ctx.m_god_tell = fm(ctx.cls_god, "Tell", 1);
-    ctx.f_god_on_backing = ff(ctx.cls_god, "<On>k__BackingField");
-    ctx.m_mt_fly = fm(ctx.cls_modtools, "Fly", 0);
-    ctx.m_mt_stop = fm(ctx.cls_modtools, "Stop", 0);
-    ctx.m_mt_get_flying = fm(ctx.cls_modtools, "get_Flying", 0);
-    ctx.m_mt_body = fm(ctx.cls_modtools, "Body", 0);
-    ctx.f_mt_flying_backing = ff(ctx.cls_modtools, "<Flying>k__BackingField");
+    ctx.m_gun_shoot = fm(ctx.cls_gun, "$ZZAfsX", 0);
+    ctx.m_gun_pull = fm(ctx.cls_gun, "$IEodBB", 2);
+    ctx.m_gun_refill = fm(ctx.cls_gun, "$HNUoQM", 0);
+    ctx.m_gh_give = fm(ctx.cls_gunhands, "$zAoyUn", 2);
+    ctx.m_gh_give_belly = fm(ctx.cls_gunhands, "$LPTjrt", 1);
+    ctx.m_armory_make_personal = fm(ctx.cls_armory, "$dBpzRO", 3);
+    ctx.m_mimic_spawn = fm(ctx.cls_mimic, "$xKACdm", 0);
+    ctx.m_rockets_spawn = fm(ctx.cls_rockets, "$UfIIvY", 5);
+    ctx.m_god_toggle = fm(ctx.cls_god, "$pmssVU", 0);
+    ctx.m_god_get_on = fm(ctx.cls_god, "$NTBJUY", 0);
+    ctx.m_god_tell = fm(ctx.cls_god, "$sLMKrC", 1);
+    ctx.f_god_on_backing = ff(ctx.cls_god, "$xufbiQ");
+    ctx.m_mt_fly = fm(ctx.cls_modtools, "$gKheCM", 0);
+    ctx.m_mt_stop = fm(ctx.cls_modtools, "$ZqXYqp", 0);
+    ctx.m_mt_get_flying = fm(ctx.cls_modtools, "$exWELy", 0);
+    ctx.m_mt_body = fm(ctx.cls_modtools, "$dhHlBE", 0);
+    ctx.f_mt_flying_backing = ff(ctx.cls_modtools, "$XTFErO");
     ctx.m_rb_set_gravity = fm(ctx.cls_rigidbody, "set_useGravity", 1);
-    ctx.m_wn_damage = fm(ctx.cls_warnet, "Damage", 5);
-    ctx.m_wn_heal = fm(ctx.cls_warnet, "Heal", 1);
-    ctx.m_wn_mend = fm(ctx.cls_warnet, "Mend", 0);
-    ctx.m_wn_blast = fm(ctx.cls_warnet, "Blast", 4);
-    ctx.m_wn_fry = fm(ctx.cls_warnet, "Fry", 2);
-    ctx.m_wn_me = fm(ctx.cls_warnet, "get_Me", 0);
-    ctx.m_teams_choose = fm(ctx.cls_teams, "Choose", 1);
-    ctx.m_gift_send = fm(ctx.cls_killgift, "Send", 2);
-    ctx.m_smite_call = fm(ctx.cls_smite, "Call", 1);
-    ctx.m_jumpscare_send = fm(ctx.cls_jumpscare, "Send", 2);
-    ctx.m_goto = fm(ctx.cls_modtools, "GoTo", 2);
-    ctx.m_bring = fm(ctx.cls_modtools, "Bring", 2);
-    ctx.m_map_endmatch = fm(ctx.cls_mapvote, "EndMatch", 1);
-    ctx.m_gm_set_mode = fm(ctx.cls_gamemodes, "set_Mode", 1);
-    ctx.m_gm_set_winner = fm(ctx.cls_gamemodes, "set_Winner", 1);
-    ctx.m_gm_begin = fm(ctx.cls_gamemodes, "Begin", 1);
-    ctx.m_gm_finish = fm(ctx.cls_gamemodes, "Finish", 1);
-    ctx.m_tr_deal = fm(ctx.cls_traitors, "Deal", 0);
-    ctx.m_tr_drop = fm(ctx.cls_traitors, "DropGlock", 0);
-    ctx.m_tr_show = fm(ctx.cls_traitors, "ShowGlock", 0);
-    ctx.m_rooms_inroom = fm(ctx.cls_rooms, "get_InRoom", 0);
-    ctx.m_rooms_public = fm(ctx.cls_rooms, "get_IsPublic", 0);
-    ctx.m_rooms_joincode = fm(ctx.cls_rooms, "JoinCode", 1);
-    ctx.m_rooms_joinrandom = fm(ctx.cls_rooms, "JoinRandom", 0);
-    ctx.m_rooms_forceleave = fm(ctx.cls_rooms, "ForceLeave", 0);
+    ctx.m_wn_damage = fm(ctx.cls_warnet, "$aHUaHL", 5);
+    ctx.m_wn_heal = fm(ctx.cls_warnet, "$kmpLys", 1);
+    ctx.m_wn_mend = fm(ctx.cls_warnet, "$pDRdat", 0);
+    ctx.m_wn_blast = fm(ctx.cls_warnet, "$DSOTej", 4);
+    ctx.m_wn_fry = fm(ctx.cls_warnet, "$rDVwtU", 2);
+    ctx.m_wn_me = fm(ctx.cls_warnet, "$XkCYik", 0);
+    ctx.m_teams_choose = fm(ctx.cls_teams, "$HLNRCL", 1);
+    ctx.m_gift_send = fm(ctx.cls_killgift, "$UnrfBo", 2);
+    ctx.m_smite_call = fm(ctx.cls_smite, "$mdbWoG", 1);
+    ctx.m_jumpscare_send = fm(ctx.cls_jumpscare, "$Yjkdyd", 2);
+    ctx.m_goto = fm(ctx.cls_modtools, "$zepdEH", 2);
+    ctx.m_bring = fm(ctx.cls_modtools, "$EVmUws", 2);
+    ctx.m_map_endmatch = fm(ctx.cls_mapvote, "$UqFpRD", 1);
+    ctx.m_gm_set_mode = fm(ctx.cls_gamemodes, "$INOzzi", 1);
+    ctx.m_gm_set_winner = fm(ctx.cls_gamemodes, "$xZvfco", 1);
+    ctx.m_gm_begin = fm(ctx.cls_gamemodes, "$Mrjpsl", 1);
+    ctx.m_gm_finish = fm(ctx.cls_gamemodes, "$jMQpNm", 1);
+    ctx.m_tr_deal = fm(ctx.cls_traitors, "$QDTCHQ", 0);
+    ctx.m_tr_drop = fm(ctx.cls_traitors, "$LEGQEB", 0);
+    ctx.m_tr_show = fm(ctx.cls_traitors, "$uHbsjr", 0);
+    ctx.m_rooms_inroom = fm(ctx.cls_rooms, "$DQijVL", 0);
+    ctx.m_rooms_public = fm(ctx.cls_rooms, "$jxUNLv", 0);
+    ctx.m_rooms_joincode = fm(ctx.cls_rooms, "$fstZhH", 1);
+    ctx.m_rooms_joinrandom = fm(ctx.cls_rooms, "$ICmmHS", 0);
+    ctx.m_rooms_forceleave = fm(ctx.cls_rooms, "$PmlvBY", 0);
     ctx.m_audio_set_volume = fm(ctx.cls_audiolistener, "set_volume", 1);
     ctx.m_audio_ignore_listener = fm(ctx.cls_audiosource, "set_ignoreListenerVolume", 1);
-    ctx.m_voice_set_master = fm(ctx.cls_remote, "set_VoiceMaster", 1);
+    ctx.m_voice_set_master = fm(ctx.cls_remote, "$fTxNeF", 1);
     ctx.m_rooms_login = fm(ctx.cls_rooms, "Login", 0);
-    ctx.m_rooms_loggedin = fm(ctx.cls_rooms, "get_LoggedIn", 0);
-    ctx.m_rooms_busy = fm(ctx.cls_rooms, "get_Busy", 0);
-    ctx.m_rooms_setname = fm(ctx.cls_rooms, "SetName", 1);
-    ctx.m_playerstats_setname = fm(ctx.cls_playerstats, "SetName", 1);
-    ctx.m_pn_announce_soon = fm(ctx.cls_player_net, "AnnounceSoon", 0);
+    ctx.m_rooms_loggedin = fm(ctx.cls_rooms, "$dSzwDn", 0);
+    ctx.m_rooms_busy = fm(ctx.cls_rooms, "$kzeVyU", 0);
+    ctx.m_rooms_setname = fm(ctx.cls_rooms, "$DCVSFl", 1);
+    ctx.m_playerstats_setname = fm(ctx.cls_playerstats, "$FdRvxG", 1);
+    ctx.m_pn_announce_soon = fm(ctx.cls_player_net, "$HeWAuz", 0);
     ctx.m_eos_get_instance = fm(ctx.cls_eosmanager, "get_Instance", 0);
-    ctx.f_rules_inst = ff(ctx.cls_rules, "<Instance>k__BackingField");
-    ctx.f_rules_unlocked = ff(ctx.cls_rules, "<Unlocked>k__BackingField");
-    ctx.m_badges_get_mine = fm(ctx.cls_badges, "get_Mine", 0);
+    ctx.f_rules_inst = ff(ctx.cls_rules, "$kzeVyU");
+    ctx.f_rules_unlocked = ff(ctx.cls_rules, "$djHgzV");
+    ctx.f_rules_crew = ff(ctx.cls_rules, "$HoqBPN");
+    ctx.m_badges_get_mine = fm(ctx.cls_badges, "$lBUvOk", 0);
+    ctx.m_badges_of = fm(ctx.cls_badges, "$YFzqjp", 1);
+    ctx.f_badges_mine = ff(ctx.cls_badges, "$xhSUZT");
+    ctx.f_badges_myid = ff(ctx.cls_badges, "$rwsaRO");
+    ctx.m_badges_make_held = fm(ctx.cls_badges, "$LiRylZ", 3);
+    ctx.m_rules_get_crew = fm(ctx.cls_rules, "$sRYSdO", 0);
+    ctx.m_loud_get_game = fm(ctx.cls_loudness, "$GQQLGa", 0);
+    ctx.m_loud_set_game = fm(ctx.cls_loudness, "$QpjkcY", 1);
+    ctx.m_loud_get_mix = fm(ctx.cls_loudness, "$zqSGer", 0);
+    ctx.m_loud_set_mix = fm(ctx.cls_loudness, "$pqloaX", 1);
     ctx.started_ms = now_ms();
 
     ctx.ok = ctx.cls_camera && ctx.m_cam_main && ctx.m_tr_get_position &&
@@ -1100,8 +1214,8 @@ bool init_bridge() {
           ctx.m_playerstats_setname, ctx.m_pn_announce_soon, ctx.m_eos_get_instance);
     login("staff: rulesInst=%p unlockedField=%p badgesMine=%p getMay=%p canHand=%p canMake=%p",
           ctx.f_rules_inst, ctx.f_rules_unlocked, ctx.m_badges_get_mine,
-          fm(ctx.cls_god, "get_May", 0), fm(ctx.cls_rules, "get_CanHand", 0),
-          fm(ctx.cls_rules, "get_CanMake", 0));
+          fm(ctx.cls_god, "$LmrJuh", 0), fm(ctx.cls_rules, "$NgonQT", 0),
+          fm(ctx.cls_rules, "$wmLgZj", 0));
     ctx.tried = true;
     return ctx.ok;
 }
@@ -1167,6 +1281,11 @@ void collect_targets() {
     if (!pn) return;
     void* players = field_obj(pn, ctx.f_pn_players);
     struct CtxT { int n; } c{0};
+    int rank_cache_badge[64] = {};
+    double rank_cache_ms[64] = {};
+    char rank_cache_id[64][96] = {};
+    // Badge names for ESP info (0=None)
+    static const char* kRankNames[10] = { "NONE", "OWNER", "CREATOR", "MOD", "TRIAL", "DEV", "MANAGER", "HEADADMIN", "ADMIN", "HEADMOD" };
     for_each_dict_value(players, [&](void* rp) {
         if (f.target_count >= 64) return;
         char cn[64] = {0};
@@ -1197,7 +1316,30 @@ void collect_targets() {
             if (t.id[0]) snprintf(t.name, sizeof(t.name), "%s", t.id);
         }
         if (!t.name[0]) snprintf(t.name, sizeof(t.name), "Player");
-        snprintf(t.info, sizeof(t.info), "T%d  K:%d D:%d", t.team, t.kills, t.deaths);
+        int rb = 0;
+        if (ctx.m_badges_of && t.id[0]) {
+            const int slot = f.target_count - 1;
+            const double now = now_ms();
+            if (strcmp(rank_cache_id[slot], t.id) == 0 && (now - rank_cache_ms[slot]) < 1000.0) {
+                rb = rank_cache_badge[slot];
+            } else {
+                if (api.string_new) {
+                    void* sid = api.string_new(t.id);
+                    if (sid) {
+                        void* args[1] = { sid };
+                        void* r = invoke(ctx.m_badges_of, nullptr, args, "Badges.Of");
+                        if (r) rb = read_i32_boxed(r);
+                    }
+                }
+                snprintf(rank_cache_id[slot], sizeof(rank_cache_id[slot]), "%s", t.id);
+                rank_cache_badge[slot] = rb;
+                rank_cache_ms[slot] = now;
+            }
+        }
+        if (rb > 0 && rb < 10)
+            snprintf(t.info, sizeof(t.info), "T%d  K:%d D:%d  [%s]", t.team, t.kills, t.deaths, kRankNames[rb]);
+        else
+            snprintf(t.info, sizeof(t.info), "T%d  K:%d D:%d", t.team, t.kills, t.deaths);
         float dx = t.center.x - f.cam_pos.x, dy = t.center.y - f.cam_pos.y, dz = t.center.z - f.cam_pos.z;
         t.distance = sqrtf(dx*dx + dy*dy + dz*dz);
     });
@@ -1643,11 +1785,251 @@ void update_account_rotation(double now) {
     begin_account_rotation(now);
 }
 
+void update_room_tuning() {
+    void* rooms = static_obj(ctx.f_rooms_inst);
+    if (!rooms || (uintptr_t)rooms < 0x1000) return;
+    if (!ctx.f_rooms_small || !ctx.f_rooms_tiny || !ctx.f_rooms_gather_every ||
+        !ctx.f_rooms_gather_after || !ctx.f_rooms_gather_notice) return;
+    if (!ctx.room_tuning_init) {
+        g_mod_state.room_small = field_i32(rooms, ctx.f_rooms_small);
+        g_mod_state.room_tiny = field_i32(rooms, ctx.f_rooms_tiny);
+        g_mod_state.room_gather_every = field_f32(rooms, ctx.f_rooms_gather_every);
+        g_mod_state.room_gather_after = field_f32(rooms, ctx.f_rooms_gather_after);
+        g_mod_state.room_gather_notice = field_f32(rooms, ctx.f_rooms_gather_notice);
+        ctx.room_tuning_init = true;
+        login("room2.9 init: small=%d tiny=%d gatherEvery=%.2f gatherAfter=%.2f gatherNotice=%.2f",
+              g_mod_state.room_small, g_mod_state.room_tiny, g_mod_state.room_gather_every,
+              g_mod_state.room_gather_after, g_mod_state.room_gather_notice);
+        return;
+    }
+    const int sm = std::max(0, std::min(64, g_mod_state.room_small));
+    const int ty = std::max(0, std::min(64, g_mod_state.room_tiny));
+    const float ge = std::max(0.0f, std::min(3600.0f, g_mod_state.room_gather_every));
+    const float ga = std::max(0.0f, std::min(600.0f, g_mod_state.room_gather_after));
+    const float gn = std::max(0.0f, std::min(600.0f, g_mod_state.room_gather_notice));
+    if (field_i32(rooms, ctx.f_rooms_small) != sm) set_field_i32(rooms, ctx.f_rooms_small, sm);
+    if (field_i32(rooms, ctx.f_rooms_tiny) != ty) set_field_i32(rooms, ctx.f_rooms_tiny, ty);
+    if (fabsf(field_f32(rooms, ctx.f_rooms_gather_every) - ge) > 0.001f) set_field_f32(rooms, ctx.f_rooms_gather_every, ge);
+    if (fabsf(field_f32(rooms, ctx.f_rooms_gather_after) - ga) > 0.001f) set_field_f32(rooms, ctx.f_rooms_gather_after, ga);
+    if (fabsf(field_f32(rooms, ctx.f_rooms_gather_notice) - gn) > 0.001f) set_field_f32(rooms, ctx.f_rooms_gather_notice, gn);
+}
+
+void update_crew_tuning() {
+    void* pn = static_obj(ctx.f_pn_inst);
+    if (!pn || (uintptr_t)pn < 0x1000) return;
+    if (!ctx.f_pn_max_crew || !ctx.f_pn_stranger_time) return;
+    if (!ctx.crew_tuning_init) {
+        g_mod_state.pn_max_crew = field_i32(pn, ctx.f_pn_max_crew);
+        g_mod_state.pn_stranger_time = field_f32(pn, ctx.f_pn_stranger_time);
+        ctx.crew_tuning_init = true;
+        login("crew2.9 init: maxCrew=%d strangerTime=%.2f", g_mod_state.pn_max_crew, g_mod_state.pn_stranger_time);
+        return;
+    }
+    const int mc = std::max(0, std::min(64, g_mod_state.pn_max_crew));
+    const float st = std::max(0.0f, std::min(600.0f, g_mod_state.pn_stranger_time));
+    if (field_i32(pn, ctx.f_pn_max_crew) != mc) set_field_i32(pn, ctx.f_pn_max_crew, mc);
+    if (fabsf(field_f32(pn, ctx.f_pn_stranger_time) - st) > 0.001f) set_field_f32(pn, ctx.f_pn_stranger_time, st);
+}
+
+void update_loudness() {
+    if (!ctx.m_loud_get_game && !ctx.m_loud_set_game) return;
+    if (!ctx.loudness_init) {
+        float gv = 1.0f, mv = 1.0f;
+        if (ctx.m_loud_get_game) {
+            void* r = invoke(ctx.m_loud_get_game, nullptr, nullptr, "Loudness.get_GameVolume");
+            if (r) gv = read_f32_boxed(r);
+        }
+        if (ctx.m_loud_get_mix) {
+            void* r = invoke(ctx.m_loud_get_mix, nullptr, nullptr, "Loudness.get_Mix");
+            if (r) mv = read_f32_boxed(r);
+        }
+        gv = std::max(0.0f, std::min(1.0f, gv));
+        mv = std::max(0.0f, std::min(1.0f, mv));
+        g_mod_state.loudness_game = gv * 100.0f;
+        g_mod_state.loudness_mix = mv * 100.0f;
+        ctx.last_loud_game = gv;
+        ctx.last_loud_mix = mv;
+        ctx.loudness_init = true;
+        login("loudness2.9 init: game=%.2f mix=%.2f", gv, mv);
+        return;
+    }
+    const float gv = std::max(0.0f, std::min(1.0f, g_mod_state.loudness_game / 100.0f));
+    if (ctx.m_loud_set_game && fabsf(gv - ctx.last_loud_game) > 0.001f) {
+        ctx.last_loud_game = gv;
+        void* args[1] = { (void*)&gv };
+        invoke(ctx.m_loud_set_game, nullptr, args, "Loudness.set_GameVolume");
+        set_last_action("2.9 Loudness game volume %.0f%%", (double)gv * 100.0);
+    }
+    const float mv = std::max(0.0f, std::min(1.0f, g_mod_state.loudness_mix / 100.0f));
+    if (ctx.m_loud_set_mix && fabsf(mv - ctx.last_loud_mix) > 0.001f) {
+        ctx.last_loud_mix = mv;
+        void* args[1] = { (void*)&mv };
+        invoke(ctx.m_loud_set_mix, nullptr, args, "Loudness.set_Mix");
+        set_last_action("2.9 Loudness extra mix %.0f%%", (double)mv * 100.0);
+    }
+}
+
+void restore_badge_spoof_state() {
+    if (ctx.spoof_mine_saved && ctx.f_badges_mine) {
+        set_static_obj(ctx.f_badges_mine, ctx.spoof_mine_orig);
+    }
+    ctx.spoof_mine_saved = false;
+    ctx.spoof_mine_orig = nullptr;
+    ctx.spoof_mine_active = nullptr;
+    if (ctx.spoof_myid_saved && ctx.spoof_myid_created && ctx.f_badges_myid) {
+        set_static_obj(ctx.f_badges_myid, ctx.spoof_myid_orig);
+    }
+    ctx.spoof_myid_saved = false;
+    ctx.spoof_myid_orig = nullptr;
+    ctx.spoof_myid_created = false;
+    if (ctx.spoof_crew_obj && ctx.spoof_crew_have_orig) {
+        void* rules = ctx.f_rules_inst ? static_obj(ctx.f_rules_inst) : nullptr;
+        if (!rules || !ctx.f_rules_crew || field_obj(rules, ctx.f_rules_crew) != ctx.spoof_crew_obj) {
+            ctx.spoof_crew_obj = nullptr;
+            ctx.spoof_crew_have_orig = false;
+            ctx.spoof_crew_added = false;
+            ctx.spoof_crew_index = -1;
+            ctx.spoof_local_id[0] = 0;
+            ctx.spoof_applied_badge = -2;
+            return;
+        }
+        void* crew = ctx.spoof_crew_obj;
+        void* ids = field_obj(crew, find_obj_field(crew, "ids"));
+        void* kinds = field_obj(crew, find_obj_field(crew, "kinds"));
+        if (ids && kinds) {
+            if (ctx.spoof_crew_added) {
+                int idx = list_str_index_of(ids, ctx.spoof_local_id);
+                int probe = 0;
+                if (idx >= 0 && list_i32_get(kinds, idx, &probe)) {
+                    list_remove_at(kinds, idx);
+                    list_remove_at(ids, idx);
+                }
+            } else if (ctx.spoof_crew_index >= 0) {
+                list_i32_set(kinds, ctx.spoof_crew_index, ctx.spoof_crew_orig_kind);
+            }
+        }
+    }
+    ctx.spoof_crew_obj = nullptr;
+    ctx.spoof_crew_have_orig = false;
+    ctx.spoof_crew_added = false;
+    ctx.spoof_crew_index = -1;
+    ctx.spoof_local_id[0] = 0;
+    ctx.spoof_applied_badge = -2;
+}
+
+void apply_badge_spoof(int badge, const char* local_id) {
+    if (ctx.f_badges_mine && ctx.m_badges_make_held) {
+        if (!ctx.spoof_mine_saved) {
+            ctx.spoof_mine_orig = static_obj(ctx.f_badges_mine);
+            ctx.spoof_mine_saved = true;
+        }
+        if (!ctx.spoof_myid_saved && ctx.f_badges_myid) {
+            void* cur = static_obj(ctx.f_badges_myid);
+            ctx.spoof_myid_orig = cur;
+            ctx.spoof_myid_saved = true;
+            if (!cur && api.string_new && local_id && local_id[0]) {
+                void* sid = api.string_new(local_id);
+                if (sid) { set_static_obj(ctx.f_badges_myid, sid); ctx.spoof_myid_created = true; }
+            }
+        }
+        if (ctx.spoof_applied_badge != badge || !ctx.spoof_mine_active ||
+            static_obj(ctx.f_badges_mine) != ctx.spoof_mine_active) {
+            int kind = badge;
+            void* args[3] = { &kind, nullptr, nullptr };
+            void* held = invoke(ctx.m_badges_make_held, nullptr, args, "Badges.makeHeld");
+            if (held) {
+                set_static_obj(ctx.f_badges_mine, held);
+                ctx.spoof_mine_active = held;
+                login("badge spoof: mine badge=%d held=%p", badge, held);
+            } else {
+                login("badge spoof: Badges.makeHeld failed");
+            }
+        }
+    }
+    if (ctx.f_rules_inst && ctx.m_rules_get_crew && local_id && local_id[0]) {
+        void* rules = static_obj(ctx.f_rules_inst);
+        if (!rules || (uintptr_t)rules < 0x1000) return;
+        void* crew = invoke(ctx.m_rules_get_crew, rules, nullptr, "SessionRules.Mods");
+        if (!crew || (uintptr_t)crew < 0x1000) return;
+        void* ids = field_obj(crew, find_obj_field(crew, "ids"));
+        void* kinds = field_obj(crew, find_obj_field(crew, "kinds"));
+        if (!ids || !kinds) return;
+        if (ctx.spoof_crew_obj != crew) {
+            ctx.spoof_crew_obj = crew;
+            ctx.spoof_crew_have_orig = false;
+            ctx.spoof_crew_added = false;
+            ctx.spoof_crew_index = -1;
+            snprintf(ctx.spoof_local_id, sizeof(ctx.spoof_local_id), "%s", local_id);
+        }
+        int idx = list_str_index_of(ids, local_id);
+        if (!ctx.spoof_crew_have_orig) {
+            if (idx >= 0) {
+                int orig = 0;
+                list_i32_get(kinds, idx, &orig);
+                ctx.spoof_crew_have_orig = true;
+                ctx.spoof_crew_added = false;
+                ctx.spoof_crew_index = idx;
+                ctx.spoof_crew_orig_kind = orig;
+            } else {
+                list_str_add(ids, local_id);
+                list_i32_add(kinds, badge);
+                ctx.spoof_crew_have_orig = true;
+                ctx.spoof_crew_added = true;
+                ctx.spoof_crew_index = list_str_index_of(ids, local_id);
+                login("badge spoof: added local id to Crew at %d", ctx.spoof_crew_index);
+                idx = ctx.spoof_crew_index;
+            }
+        }
+        if (idx < 0) {
+            list_str_add(ids, local_id);
+            list_i32_add(kinds, badge);
+            idx = list_str_index_of(ids, local_id);
+            if (idx >= 0) { ctx.spoof_crew_added = true; ctx.spoof_crew_index = idx; }
+        }
+        if (idx >= 0) {
+            if (!list_i32_set(kinds, idx, badge)) list_i32_add(kinds, badge);
+            ctx.spoof_crew_index = idx;
+        }
+    }
+}
+
+void update_badge_spoof(double now) {
+    int desired = g_mod_state.badge_spoof;
+    if (desired > 9) desired = 9;
+    if (desired < 0) {
+        if (ctx.spoof_applied_badge != -2) {
+            restore_badge_spoof_state();
+            login("badge spoof: off (restored)");
+            set_last_action("Local badge spoof OFF");
+        }
+        g_bridge_frame.local_badge_spoof = -1;
+        if (ctx.m_badges_get_mine) g_bridge_frame.local_badge = local_badge_kind();
+        return;
+    }
+    if (now - ctx.last_badge_spoof_ms < 250.0 && ctx.spoof_applied_badge == desired) return;
+    ctx.last_badge_spoof_ms = now;
+    char local_id[96] = {};
+    get_local_id(local_id, sizeof(local_id));
+    if (!local_id[0]) return;
+    if (ctx.spoof_applied_badge != desired) ctx.spoof_mine_active = nullptr;
+    apply_badge_spoof(desired, local_id);
+    if (ctx.spoof_applied_badge != desired) {
+        ctx.spoof_applied_badge = desired;
+        set_last_action("Local badge spoof: rank %d", desired);
+        login("badge spoof: local badge=%d id='%s'", desired, local_id);
+    }
+    g_bridge_frame.local_badge_spoof = desired;
+}
+
 void update_misc_mods() {
     auto& f = g_bridge_frame;
     const double now = now_ms();
     update_staff_unlock();
     update_account_rotation(now);
+    update_room_tuning();
+    update_crew_tuning();
+    update_loudness();
+    update_badge_spoof(now);
     char tmp[96] = {};
     auto make_il2cpp_str = [](const char* s) -> void* {
         return (api.string_new && s && s[0]) ? api.string_new(s) : nullptr;

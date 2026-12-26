@@ -69,13 +69,13 @@ def parse_dump_rvas(dump_path):
     out = {}
     cur = ""
     for i, l in enumerate(lines):
-        m = re.match(r"^(?:public|internal|private|protected)?\s*(?:static\s+|sealed\s+|abstract\s+|partial\s+)*(?:class|struct|enum)\s+([A-Za-z0-9_.<>`]+)", l)
+        m = re.match(r"^(?:public|internal|private|protected)?\s*(?:static\s+|sealed\s+|abstract\s+|partial\s+)*(?:class|struct|enum)\s+([A-Za-z0-9_.<>`$]+)", l)
         if m:
             cur = m.group(1)
         if "// RVA:" in l and i + 1 < len(lines):
             r = re.search(r"RVA: (0x[0-9A-Fa-f]+)", l)
             sig = lines[i + 1].strip()
-            mm = re.search(r"([A-Za-z0-9_.<>`]+)\s*\((.*)\)", sig)
+            mm = re.search(r"([A-Za-z0-9_.<>`$]+)\s*\((.*)\)", sig)
             if not (r and mm):
                 continue
             name = mm.group(1)

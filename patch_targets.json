@@ -1,82 +1,82 @@
 {
   "schema": 1,
   "game": "com.sef.THEWARRR",
-  "supported_version": "1.26",
+  "supported_version": "2.9",
   "note": "Patch targets are resolved from the current APK's IL2CPP dump (dump.cs) by class + method name, so a game update only needs a re-run of warrr.py update.",
   "targets": [
     {
       "key": "FairPlay::get_Failed",
-      "class": "FairPlay",
-      "method": "get_Failed",
+      "class": "$nrbnta",
+      "method": "$RFdbrp",
       "argc": 0,
       "kind": 0
     },
     {
       "key": "FairPlay::get_Elsewhere",
-      "class": "FairPlay",
-      "method": "get_Elsewhere",
+      "class": "$nrbnta",
+      "method": "$hvzaBS",
       "argc": 0,
       "kind": 0
     },
     {
       "key": "FairPlay::get_Checked",
-      "class": "FairPlay",
-      "method": "get_Checked",
+      "class": "$nrbnta",
+      "method": "$zvGdff",
       "argc": 0,
       "kind": 1
     },
     {
       "key": "FairPlay::Update",
-      "class": "FairPlay",
+      "class": "$nrbnta",
       "method": "Update",
       "argc": 0,
       "kind": "void"
     },
     {
       "key": "FairPlay::OnApplicationPause",
-      "class": "FairPlay",
+      "class": "$nrbnta",
       "method": "OnApplicationPause",
       "argc": 1,
       "kind": "void"
     },
     {
       "key": "GameCheck::get_Done",
-      "class": "GameCheck",
-      "method": "get_Done",
+      "class": "$AdEzSf",
+      "method": "$vtKcMy",
       "argc": 0,
       "kind": 1
     },
     {
       "key": "GameCheck::get_Over",
-      "class": "GameCheck",
-      "method": "get_Over",
+      "class": "$AdEzSf",
+      "method": "$RroxWX",
       "argc": 0,
       "kind": 1
     },
     {
       "key": "GameCheck::get_Bad",
-      "class": "GameCheck",
-      "method": "get_Bad",
+      "class": "$AdEzSf",
+      "method": "$RgFmMd",
       "argc": 0,
       "kind": 0
     },
     {
       "key": "GameCheck::get_Unsure",
-      "class": "GameCheck",
-      "method": "get_Unsure",
+      "class": "$AdEzSf",
+      "method": "$VsOSwS",
       "argc": 0,
       "kind": 0
     },
     {
       "key": "GameCheck::Begin",
-      "class": "GameCheck",
-      "method": "Begin",
+      "class": "$AdEzSf",
+      "method": "$azZKQl",
       "argc": 0,
       "kind": "void"
     },
     {
       "key": "<CheckGame>d__97::MoveNext",
-      "class": "MatchFlow.<CheckGame>d__97",
+      "class": "MatchFlow.$fGmziZ",
       "method": "MoveNext",
       "argc": 0,
       "kind": "false_w0"
@@ -84,118 +84,118 @@
     {
       "key": "SessionRules::get_Unlocked",
       "class": "SessionRules",
-      "method": "get_Unlocked",
+      "method": "$xqvHeI",
       "argc": 0,
       "kind": 1
     },
     {
       "key": "SessionRules::get_Allowed",
       "class": "SessionRules",
-      "method": "get_Allowed",
+      "method": "$TEXIEv",
       "argc": 0,
       "kind": 1
     },
     {
       "key": "SessionRules::IsMod",
       "class": "SessionRules",
-      "method": "IsMod",
+      "method": "$arwNgK",
       "argc": 1,
       "kind": 1
     },
     {
       "key": "SessionRules::IsDev",
       "class": "SessionRules",
-      "method": "IsDev",
+      "method": "$IOpFhw",
       "argc": 1,
       "kind": 1
     },
     {
       "key": "SessionRules::IsTrial",
       "class": "SessionRules",
-      "method": "IsTrial",
+      "method": "$XEKAYe",
       "argc": 1,
       "kind": 1
     },
     {
       "key": "SessionRules::Barred",
       "class": "SessionRules",
-      "method": "Barred",
+      "method": "$mITwIA",
       "argc": 1,
       "kind": 0
     },
     {
       "key": "SessionRules::Blocked",
       "class": "SessionRules",
-      "method": "Blocked",
+      "method": "$Dgqfya",
       "argc": 2,
       "kind": 0
     },
     {
       "key": "SessionRules::TryUnlock",
       "class": "SessionRules",
-      "method": "TryUnlock",
+      "method": "$Odxxef",
       "argc": 1,
       "kind": 1
     },
     {
       "key": "Reports::Submit",
-      "class": "Reports",
-      "method": "Submit",
+      "class": "$ovzsQI",
+      "method": "$HmaOnU",
       "argc": 4,
       "kind": "void"
     },
     {
       "key": "Postbox::Post",
-      "class": "Postbox",
-      "method": "Post",
-      "argc": 1,
+      "class": "$mhsIej",
+      "method": "$uaPbZi",
+      "argc": 0,
       "kind": "void"
     },
     {
       "key": "WarNet::Apply",
       "class": "WarNet",
-      "method": "Apply",
+      "method": "$vkBCvV",
       "argc": 5,
       "kind": "void"
     },
     {
       "key": "WarNet::HurtSelf",
       "class": "WarNet",
-      "method": "HurtSelf",
+      "method": "$NkqZqx",
       "argc": 4,
       "kind": "void"
     },
     {
       "key": "WarNet::Bleed",
       "class": "WarNet",
-      "method": "Bleed",
+      "method": "$CVlobG",
       "argc": 2,
       "kind": "void"
     },
     {
       "key": "WarNet::Wreck",
       "class": "WarNet",
-      "method": "Wreck",
+      "method": "$ZaRFiZ",
       "argc": 2,
       "kind": "void"
     },
     {
       "key": "Jumpscare::Handle",
       "class": "Jumpscare",
-      "method": "Handle",
+      "method": "$uBLkmQ",
       "argc": 1,
       "kind": "void"
     },
     {
       "key": "Jumpscare::Show",
       "class": "Jumpscare",
-      "method": "Show",
+      "method": "$vcmFnG",
       "argc": 0,
       "kind": "void"
     },
     {
       "key": "MonsterStalker::<Jumpscare>d__75::MoveNext",
-      "class": "MonsterStalker.<Jumpscare>d__75",
+      "class": "MonsterStalker.$YecMZM",
       "method": "MoveNext",
       "argc": 0,
       "kind": "false_w0"
@@ -203,44 +203,72 @@
     {
       "key": "SessionRules::Handle",
       "class": "SessionRules",
-      "method": "Handle",
+      "method": "$UtwENK",
       "argc": 3,
       "kind": "void"
     },
     {
       "key": "Smite::Handle",
       "class": "Smite",
-      "method": "Handle",
+      "method": "$lGfhFV",
       "argc": 3,
       "kind": "void"
     },
     {
       "key": "Smite::Leave",
       "class": "Smite",
-      "method": "Leave",
+      "method": "$OuZxNJ",
       "argc": 0,
       "kind": "void"
     },
     {
       "key": "GodMode::get_May",
-      "class": "GodMode",
-      "method": "get_May",
+      "class": "$cZihgO",
+      "method": "$LmrJuh",
       "argc": 0,
       "kind": "1"
     },
     {
       "key": "SessionRules::get_CanHand",
       "class": "SessionRules",
-      "method": "get_CanHand",
+      "method": "$NgonQT",
       "argc": 0,
       "kind": "1"
     },
     {
       "key": "SessionRules::get_CanMake",
       "class": "SessionRules",
-      "method": "get_CanMake",
+      "method": "$wmLgZj",
       "argc": 0,
       "kind": "1"
+    },
+    {
+      "key": "AntiCheat::DetectMods",
+      "class": "AntiCheat",
+      "method": "DetectMods",
+      "argc": 1,
+      "kind": 0
+    },
+    {
+      "key": "AntiCheat::IsCheater",
+      "class": "AntiCheat",
+      "method": "IsCheater",
+      "argc": 1,
+      "kind": 0
+    },
+    {
+      "key": "AntiCheat::KickPlayer",
+      "class": "AntiCheat",
+      "method": "KickPlayer",
+      "argc": 1,
+      "kind": "void"
+    },
+    {
+      "key": "AntiCheat::BanPlayer",
+      "class": "AntiCheat",
+      "method": "BanPlayer",
+      "argc": 1,
+      "kind": "void"
     }
   ]
 }

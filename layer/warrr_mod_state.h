@@ -104,6 +104,8 @@ struct WarrrModState {
     bool auto_heal = false;       // keep HP topped up in addition to patched damage immunity
     float game_volume = 100.0f;   // AudioListener.volume percent (0..100); voices bypass it
     float voice_volume = 2.0f;    // RemotePlayer.VoiceMaster (0..2); keeps voices loud when game volume is low
+    float loudness_game = 100.0f; // 2.9 Loudness game volume percent
+    float loudness_mix = 100.0f;  // 2.9 Loudness extra mix percent
     bool new_account_rejoin = true; // new random name + fresh EOS device identity after every leave/rejoin
     int req_heal_full = 0;
     int req_mend = 0;
@@ -138,6 +140,16 @@ struct WarrrModState {
     int req_blast_all = 0;
     float blast_radius = 8.0f;
     int req_bring_all = 0;
+    // 2.9 additions: badge/rank, room tuning, crew tuning
+    int badge_spoof = -1;          // -1 real, 0..9 local Badge spoof
+    int room_small = 0;            // RoomManager.smallRoom
+    int room_tiny = 0;             // RoomManager.tinyRoom
+    float room_gather_every = 0.0f;
+    float room_gather_after = 0.0f;
+    float room_gather_notice = 0.0f;
+    int pn_max_crew = 0;           // PlayerNetwork.maxCrew
+    float pn_stranger_time = 0.0f; // PlayerNetwork.strangerTime
+
     // Chaos loops: all of these call Assembly-CSharp network packet methods.
     bool chaos_jumpscare = false; // Jumpscare.Send all (game cooldown ~20s)
     float chaos_jumpscare_interval = 21.0f;

@@ -29,10 +29,10 @@ GAME_URL = "https://thugbabysef.itch.io/theneverendingwar"
 PACKAGE = "com.sef.THEWARRR"
 LIB_ENTRY = "lib/arm64-v8a/libil2cpp.so"
 META_ENTRY = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
-OUT_APK = ROOT / "THE_WARRR_1.26_stealth.apk"
-SDK_DEFAULT = "/home/erik/Documents/gilla/toolchain/android/sdk"
-JDK_DEFAULT = "/home/erik/Documents/gilla/toolchain/jdk/jdk-21.0.13.1+2"
-NDK_DEFAULT = "/home/erik/Documents/gilla/toolchain/android/ndk"
+OUT_APK = ROOT / "THE_WARRR_2.9_stealth.apk"
+SDK_DEFAULT = os.environ.get("ANDROID_HOME") or str(Path.home() / "Documents/gilla/toolchain/android/sdk")
+JDK_DEFAULT = os.environ.get("JAVA_HOME") or str(Path.home() / "Documents/gilla/toolchain/jdk/jdk-21.0.13.1+2")
+NDK_DEFAULT = os.environ.get("ANDROID_NDK_HOME") or str(Path.home() / "Documents/gilla/toolchain/android/ndk")
 
 sys.path.insert(0, str(ROOT))
 import build_patch  # noqa: E402
@@ -69,9 +69,11 @@ def fetch_itch():
     mu = re.search(r'title="([^"]+\.apk)"', page)
     if mu:
         data["upload_name"] = html.unescape(mu.group(1))
-        mv = re.search(r"THE WARRR\s+([0-9]+(?:\.[0-9]+)*)", data["upload_name"])
+        mv = re.search(r"(?:THE WARRR\s+|\bv)([0-9]+(?:\.[0-9]+)*)", data["upload_name"], re.I)
         if mv:
             data["upload_version"] = mv.group(1)
+        elif data["page_version"]:
+            data["upload_version"] = data["page_version"]
     mid = re.search(r'data-upload_id="(\d+)"', page)
     if mid:
         data["upload_id"] = mid.group(1)
@@ -257,6 +259,13 @@ def read_version_name(apk):
     return None
 
 
+def repo_rel_path(p):
+    """Store repository-relative paths in shared build metadata."""
+    try:
+        return str(Path(p).resolve().relative_to(ROOT))
+    except Exception:
+        return Path(p).name
+
 def update_build_info(itch, src_apk, patch_count):
     info = {
         "built_at": utcnow(),
@@ -268,10 +277,10 @@ def update_build_info(itch, src_apk, patch_count):
         "itch_page_version": itch.get("page_version"),
         "itch_updated": itch.get("updated"),
         "patch_count": patch_count,
-        "apk": str(OUT_APK),
+        "apk": repo_rel_path(OUT_APK),
         "apk_size": OUT_APK.stat().st_size,
         "apk_sha256": sha256_file(OUT_APK),
-        "original_apk": str(src_apk),
+        "original_apk": repo_rel_path(src_apk),
         "layer": "XR_APILAYER_WARRR",
     }
     BUILD_INFO.write_text(json.dumps(info, indent=2))
@@ -381,7 +390,7 @@ def cmd_update(args):
           f"upload_version={itch.get('upload_version')} page_version={itch.get('page_version')} updated={itch.get('updated')}")
     if not itch.get("upload_name"):
         raise RuntimeError("Could not parse itch.io upload")
-    ver = itch.get("upload_version") or "1.26"
+    ver = itch.get("upload_version") or "2.9"
     if not args.reuse and WAR.exists():
         print(f"[war] cleaning working folder {WAR} for a fresh build")
         shutil.rmtree(WAR, ignore_errors=True)
@@ -410,10 +419,11 @@ def cmd_build(args):
     except Exception as e:
         print(f"[warn] itch check failed: {e}")
     targets = json.loads((ROOT / "patch_targets.json").read_text())
-    ver = targets.get("supported_version", "1.26")
+    ver = targets.get("supported_version", "2.9")
     WAR.mkdir(parents=True, exist_ok=True)
     OUT_APK = WAR / f"THE_WARRR_{ver}_stealth.apk"
-    cands = sorted(WAR.glob("THE WARRR *.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+    cands = sorted((p for p in WAR.glob("*.apk") if not p.name.endswith("_stealth.apk")),
+                   key=lambda p: p.stat().st_mtime, reverse=True)
     src = cands[0] if cands else None
     if not src:
         raise RuntimeError(f"Original APK not found in {WAR}/. Run: ./latest.sh (or ./setup.sh) to grab it fresh")

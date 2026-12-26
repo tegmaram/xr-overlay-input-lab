@@ -79,6 +79,10 @@ struct WarrrBridgeFrame {
     bool room_public = false;
     char room_code[16] = {};
     char room_status[96] = {};
+
+    // 2.9 badge/rank state (local spoof preview)
+    int local_badge = 0;
+    int local_badge_spoof = -1;
 };
 
 extern WarrrBridgeFrame g_bridge_frame;

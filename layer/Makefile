@@ -1,5 +1,10 @@
 # THE WARRR 1.26 OpenXR explicit API layer + ImGui/Vulkan overlay
-NDK_BIN  ?= /home/erik/Documents/gilla/toolchain/android/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin
+ifndef NDK_BIN
+NDK_BIN := $(firstword $(wildcard \
+    $(ANDROID_NDK_HOME)/toolchains/llvm/prebuilt/linux-x86_64/bin \
+    $(HOME)/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin \
+    $(HOME)/Documents/gilla/toolchain/android/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin))
+endif
 CXX      := $(NDK_BIN)/aarch64-linux-android29-clang++
 
 BUILD_DIR := build
