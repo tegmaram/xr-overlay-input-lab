@@ -313,5 +313,12 @@
     "file_off": "0x19dc188",
     "old": "a0060036e00313aa",
     "new": "1f2003d5"
+  },
+  {
+    "symbol": "Armory::hyrVkR::keep_spawned_guns",
+    "va": "0x19171a0",
+    "file_off": "0x19131a0",
+    "old": "64080054191901d0",
+    "new": "47000014"
   }
 ]

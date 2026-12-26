@@ -208,6 +208,7 @@ struct Ctx {
     void* f_gh_hands = nullptr;
     void* f_armory_inst = nullptr;
     void* f_armory_guns = nullptr;
+    void* f_armory_fade = nullptr;   // Armory.<fade/dropped-gun entries> list
     void* f_mimic_inst = nullptr;
     void* f_rockets_inst = nullptr;
     void* f_mapvote_inst = nullptr;
@@ -259,6 +260,10 @@ struct Ctx {
     void* f_gun_spread = nullptr;
     void* f_gun_firerate = nullptr;
     void* f_gun_kickback = nullptr;
+    void* f_gun_netid = nullptr;     // Gun.<netId> (0x1CC)
+    void* f_gun_claim = nullptr;     // Gun.<claimedBy> (0x1D0)
+    void* f_gun_holder = nullptr;    // Gun.<droppedBy/heldBy> (0x1D8)
+    void* f_gun_hand = nullptr;      // Gun.<handIndex> (0x1F0): >=0 while held
     void* f_gun_kickup = nullptr;
     void* f_gun_nextshot = nullptr;
     void* f_gun_rounds = nullptr;
@@ -301,6 +306,8 @@ struct Ctx {
     void* m_gh_give = nullptr;
     void* m_gh_give_belly = nullptr;
     void* m_armory_make_personal = nullptr;
+    void* m_armory_get_gun = nullptr;
+    void* m_wn_gun_release = nullptr; // WarNet.$REJyab(Gun): packet 14 (free world gun)
     void* m_mimic_spawn = nullptr;
     void* m_rockets_spawn = nullptr;
     void* m_god_toggle = nullptr;
@@ -447,6 +454,11 @@ struct Ctx {
     double last_damage_ms = 0;
     int auto_shoot_frames = 0;
     char gun_name[48] = {};
+
+    // Network-spawned world guns (persist locally + periodically refresh remote clients)
+    int spawned_net_ids[16] = {};
+    int spawned_net_n = 0;
+    double last_spawn_refresh_ms = 0.0;
 
     // catalog state
     char catalog[32][48] = {};
@@ -1074,6 +1086,7 @@ bool init_bridge() {
     ctx.f_gh_hands = ff(ctx.cls_gunhands, "hands");
     ctx.f_armory_inst = ff(ctx.cls_armory, "$VnPgvg");
     ctx.f_armory_guns = ff(ctx.cls_armory, "guns");
+    ctx.f_armory_fade = ff(ctx.cls_armory, "$xtCqJy");
     ctx.f_mimic_inst = ff(ctx.cls_mimic, "$bmOHZT");
     ctx.f_rockets_inst = ff(ctx.cls_rockets, "$omFaEi");
     ctx.f_mapvote_inst = ff(ctx.cls_mapvote, "$UamVUb");
@@ -1110,6 +1123,10 @@ bool init_bridge() {
     ctx.f_gun_spread = ff(ctx.cls_gun, "spread");
     ctx.f_gun_firerate = ff(ctx.cls_gun, "fireRate");
     ctx.f_gun_kickback = ff(ctx.cls_gun, "kickBack");
+    ctx.f_gun_netid = ff(ctx.cls_gun, "$yUiDTL");
+    ctx.f_gun_claim = ff(ctx.cls_gun, "$Nsxzns");
+    ctx.f_gun_holder = ff(ctx.cls_gun, "$cZWngL");
+    ctx.f_gun_hand = ff(ctx.cls_gun, "$nikTFC");
     ctx.f_gun_kickup = ff(ctx.cls_gun, "kickUp");
     ctx.f_gun_nextshot = ff(ctx.cls_gun, "$VXHHTS");
     ctx.f_gun_rounds = ff(ctx.cls_gun, "rounds");
@@ -1141,6 +1158,8 @@ bool init_bridge() {
     ctx.m_gh_give = fm(ctx.cls_gunhands, "$zAoyUn", 2);
     ctx.m_gh_give_belly = fm(ctx.cls_gunhands, "$LPTjrt", 1);
     ctx.m_armory_make_personal = fm(ctx.cls_armory, "$dBpzRO", 3);
+    ctx.m_armory_get_gun = fm(ctx.cls_armory, "$VXelVV", 1);
+    ctx.m_wn_gun_release = fm(ctx.cls_warnet, "$REJyab", 1);
     ctx.m_mimic_spawn = fm(ctx.cls_mimic, "$xKACdm", 0);
     ctx.m_rockets_spawn = fm(ctx.cls_rockets, "$UfIIvY", 5);
     ctx.m_god_toggle = fm(ctx.cls_god, "$pmssVU", 0);
@@ -1255,7 +1274,7 @@ void update_local() {
     }
     // Teams.Local is a STATIC int backing field; reading it off the instance
     // returned garbage (broke team check, ESP colors and aimbot filtering).
-    f.local_team = static_i32(ctx.f_teams_local);
+    f.local_team = ctx.f_teams_local ? static_i32(ctx.f_teams_local) : -1;
 
     // RoomManager state for the private-room join UI.
     void* rooms = static_obj(ctx.f_rooms_inst);
@@ -1308,7 +1327,7 @@ void collect_targets() {
         t = WarrrEspTarget{};
         t.center = {hp.x, hp.y - 0.72f, hp.z};
         t.extents = {0.32f, 0.72f, 0.32f};
-        t.team = field_i32(rp, ctx.f_rp_team);
+        t.team = ctx.f_rp_team ? field_i32(rp, ctx.f_rp_team) : -1;
         t.kills = field_i32(rp, ctx.f_rp_kills);
         t.deaths = field_i32(rp, ctx.f_rp_deaths);
         t.health = 100.0f;
@@ -1394,7 +1413,7 @@ void update_aimbot() {
     const bool nearestMode = (g_mod_state.aim_mode == 1);
     for (int i = 0; i < f.target_count; i++) {
         const WarrrEspTarget& t = f.targets[i];
-        if (g_mod_state.aim_team_check && f.local_team != 0 && t.team == f.local_team) continue;
+        if (g_mod_state.aim_team_check && f.local_team >= 0 && t.team == f.local_team) continue;
         if (t.distance > g_mod_state.aim_range) continue;
         WarrrVec3 tp = {t.center.x, g_mod_state.aim_head ? (t.center.y + t.extents.y) : (t.center.y + t.extents.y * 0.35f), t.center.z};
         WarrrVec3 dir = vnorm(vsub(tp, mp));
@@ -1518,6 +1537,80 @@ void update_spawner() {
     }
 }
 
+int gun_net_id(void* gun) {
+    if (!gun) return -1;
+    if (ctx.f_gun_netid) return field_i32(gun, ctx.f_gun_netid);
+    return *(int32_t*)((char*)gun + 0x1cc);
+}
+
+// Personal spawned guns are put in Armory's dropped-gun fade list; left there
+// they fade out and get destroyed even while the player still wants the gun
+// around. Drop the fade entry for spawned world guns so they stay pickable.
+void forget_armory_fade(void* gun) {
+    if (!gun || !ctx.f_armory_fade) return;
+    void* armory = static_obj(ctx.f_armory_inst);
+    if (!armory) return;
+    void* list = field_obj(armory, ctx.f_armory_fade);
+    if (!list) return;
+    void* items = *(void**)((char*)list + 0x10);
+    int32_t size = *(int32_t*)((char*)list + 0x18);
+    if (!items || size <= 0 || size > 512) return;
+    for (int i = 0; i < size; i++) {
+        char* slot = (char*)items + 0x20 + (size_t)i * 8;
+        void* entry = *(void**)slot;
+        if (entry && *(void**)((char*)entry + 0x10) == gun) {
+            for (int j = i; j < size - 1; j++)
+                *(void**)((char*)items + 0x20 + (size_t)j * 8) =
+                    *(void**)((char*)items + 0x20 + (size_t)(j + 1) * 8);
+            *(void**)((char*)items + 0x20 + (size_t)(size - 1) * 8) = nullptr;
+            *(int32_t*)((char*)list + 0x18) = size - 1;
+            return;
+        }
+    }
+}
+
+void remember_spawned_net_gun(int id) {
+    if (id < 0) return;
+    for (int i = 0; i < ctx.spawned_net_n; i++)
+        if (ctx.spawned_net_ids[i] == id) return;
+    if (ctx.spawned_net_n < 16) ctx.spawned_net_ids[ctx.spawned_net_n++] = id;
+    else {
+        for (int i = 1; i < 16; i++) ctx.spawned_net_ids[i - 1] = ctx.spawned_net_ids[i];
+        ctx.spawned_net_ids[15] = id;
+    }
+}
+
+// Broadcast a locally spawned gun as a free world pickup. Packet type 14
+// carries id, position, rotation and ammo; remote clients call
+// Armory.<CreateWorldGun>(id, pos, rot) from it, then keep it as a normal
+// free gun (collider enabled, kinematic) that any player can claim.
+void broadcast_world_gun(void* gun, const char* tag) {
+    if (!gun || !ctx.m_wn_gun_release) return;
+    void* args[1] = { gun };
+    invoke(ctx.m_wn_gun_release, nullptr, args, tag);
+}
+
+void refresh_spawned_world_guns(double now) {
+    if (ctx.spawned_net_n <= 0 || !ctx.m_armory_get_gun || !ctx.m_wn_gun_release) return;
+    if (now - ctx.last_spawn_refresh_ms < 9000.0) return;
+    ctx.last_spawn_refresh_ms = now;
+    void* armory = static_obj(ctx.f_armory_inst);
+    if (!armory) return;
+    for (int i = 0; i < ctx.spawned_net_n; i++) {
+        int id = ctx.spawned_net_ids[i];
+        void* arg = &id;
+        void* probed = invoke(ctx.m_armory_get_gun, armory, &arg, "Armory.GetGun(refresh)");
+        // Armory.GetGun returns the object directly through runtime_invoke.
+        void* gun = probed;
+        if (!gun || (uintptr_t)gun < 0x1000) continue;
+        int hand = ctx.f_gun_hand ? field_i32(gun, ctx.f_gun_hand) : *(int32_t*)((char*)gun + 0x1f0);
+        if (hand >= 0) continue; // held locally; don't overwrite hand state
+        void* claim = ctx.f_gun_claim ? field_obj(gun, ctx.f_gun_claim) : *(void**)((char*)gun + 0x1d0);
+        if (claim && (uintptr_t)claim > 0x1000) continue; // owned/held by a remote player
+        broadcast_world_gun(gun, "WarNet.GunRelease(refresh)");
+    }
+}
+
 void spawn_selected(int kind) {
     refresh_catalog();
     int item = g_mod_state.spawn_item;
@@ -1572,8 +1665,22 @@ void spawn_selected(int kind) {
         WarrrQuat rot{0,0,0,1};
         void* args[3] = { &type, &pos, &rot };
         void* res = invoke(ctx.m_armory_make_personal, armory, args, "Armory.MakePersonal");
-        login("spawner: MakePersonal(type=%d,pos=%.2f,%.2f,%.2f) '%s' -> %p", type, pos.x, pos.y, pos.z, nm, res);
-        set_last_action(res ? "Spawned %s (type %d)" : "Spawn failed: %s", nm, type);
+        int nid = gun_net_id(res);
+        if (res) {
+            // Make the spawned gun a real network world gun for every client
+            // and keep it from fading/destroying locally, so it can always be
+            // picked up by anyone (including after God Mode respawns).
+            forget_armory_fade(res);
+            broadcast_world_gun(res, "WarNet.GunRelease(spawn)");
+            remember_spawned_net_gun(nid);
+        }
+        login("spawner: MakePersonal(type=%d,pos=%.2f,%.2f,%.2f) '%s' netId=%d release=%p -> %p",
+              type, pos.x, pos.y, pos.z, nm, nid, ctx.m_wn_gun_release, res);
+        if (res)
+            set_last_action(ctx.m_wn_gun_release ? "Spawned %s for all (net %d)" : "Spawned %s locally (net %d)",
+                            nm, nid);
+        else
+            set_last_action("Spawn failed: %s", nm);
     }
 }
 
@@ -2624,7 +2731,7 @@ void update_misc_mods() {
         for (int i = 0; i < n_targets; i++) {
             const WarrrEspTarget& t = bf.targets[i];
             if (!t.id[0]) continue;
-            if (g_mod_state.aim_team_check && bf.local_team != 0 && t.team == bf.local_team) continue;
+            if (g_mod_state.aim_team_check && bf.local_team >= 0 && t.team == bf.local_team) continue;
             float dx = t.center.x - bf.cam_pos.x, dy = t.center.y - bf.cam_pos.y, dz = t.center.z - bf.cam_pos.z;
             if (sqrtf(dx*dx + dy*dy + dz*dz) > range) continue;
             if (hit_target(t, g_mod_state.aura_damage, "WarNet.Damage(aura)")) sent++;
@@ -2765,6 +2872,7 @@ void update_misc_mods() {
     }
 
     // ---------------- Spawner requests ----------------
+    refresh_spawned_world_guns(now_ms());
     if (g_mod_state.req_spawn) { int k = g_mod_state.req_spawn; g_mod_state.req_spawn = 0; spawn_selected(k); }
     if (g_mod_state.req_spawn_hand) { g_mod_state.req_spawn_hand = 0; spawn_selected(2); }
     if (g_mod_state.req_mimic) { g_mod_state.req_mimic = 0; spawn_selected(4); }

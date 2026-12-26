@@ -747,7 +747,7 @@ static void draw_ui(float width, float height) {
         }
         ImGui::EndChild();
         const float bw = (contentW - 8.0f) * 0.5f;
-        if (min_button("SPAWN AT POINTER [A]", bw, 38.0f, MB_BLUE)) { g_mod_state.req_spawn = 1; g_mod_state.req_spawn_item = g_mod_state.spawn_item; }
+        if (min_button("SPAWN AT POINTER (ALL) [A]", bw, 38.0f, MB_BLUE)) { g_mod_state.req_spawn = 1; g_mod_state.req_spawn_item = g_mod_state.spawn_item; }
         ImGui::SameLine(0.0f, 8.0f);
         if (min_button("GIVE TO HAND", bw, 38.0f)) { g_mod_state.req_spawn = 2; g_mod_state.req_spawn_item = g_mod_state.spawn_item; }
         if (min_button("GIVE TO BELLY", bw, 38.0f)) { g_mod_state.req_spawn = 3; g_mod_state.req_spawn_item = g_mod_state.spawn_item; }
@@ -1281,12 +1281,12 @@ static void draw_esp_cell(int eyeIndex, float cellX, float cellW, float cellH) {
         for (int i = 0; i < bf.target_count; i++) {
             const WarrrEspTarget& t = bf.targets[i];
             if (t.distance > maxDist) continue;
-            if (g_mod_state.esp_team_filter && bf.local_team != 0 && t.team == bf.local_team) continue;
+            if (g_mod_state.esp_team_filter && bf.local_team >= 0 && t.team == bf.local_team) continue;
 
             // Enemy players are ALWAYS red. Teammates are cyan, and only reach
             // this point when TEAM CHECK is off (team check hides them above).
             const float* tc = g_mod_state.col_enemy;
-            if (bf.local_team != 0 && t.team == bf.local_team) tc = g_mod_state.col_friendly;
+            if (bf.local_team >= 0 && t.team == bf.local_team) tc = g_mod_state.col_friendly;
             const ImU32 col = col_from(tc, 255);
             const ImU32 colSoft = col_from(tc, 210);
             const ImU32 shadow = IM_COL32(0, 0, 0, 205);

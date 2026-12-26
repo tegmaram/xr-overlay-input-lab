@@ -326,6 +326,15 @@
       "kind": "bytes",
       "offset": 288,
       "bytes": "1f2003d5"
+    },
+    {
+      "key": "Armory::hyrVkR::keep_spawned_guns",
+      "class": "Armory",
+      "method": "$hyrVkR",
+      "argc": 1,
+      "kind": "bytes",
+      "offset": 572,
+      "bytes": "47000014"
     }
   ]
 }
