@@ -264,5 +264,26 @@
     "file_off": "0x19fdbf8",
     "old": "fe57bea9f44f01a9",
     "new": "c0035fd6"
+  },
+  {
+    "symbol": "GamePass::Update",
+    "va": "0x1a202ac",
+    "file_off": "0x1a1c2ac",
+    "old": "e80f1efcfe0700f9",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "GamePass::OnApplicationPause",
+    "va": "0x1a20fd8",
+    "file_off": "0x1a1cfd8",
+    "old": "fe57bea9f44f01a9",
+    "new": "c0035fd6"
+  },
+  {
+    "symbol": "GameCheck::Finish",
+    "va": "0x1a1b128",
+    "file_off": "0x1a17128",
+    "old": "ff4301d1fe0b00f9",
+    "new": "c0035fd6"
   }
 ]

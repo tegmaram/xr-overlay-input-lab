@@ -269,6 +269,27 @@
       "method": "BanPlayer",
       "argc": 1,
       "kind": "void"
+    },
+    {
+      "key": "GamePass::Update",
+      "class": "$NqsRYJ",
+      "method": "Update",
+      "argc": 0,
+      "kind": "void"
+    },
+    {
+      "key": "GamePass::OnApplicationPause",
+      "class": "$NqsRYJ",
+      "method": "OnApplicationPause",
+      "argc": 1,
+      "kind": "void"
+    },
+    {
+      "key": "GameCheck::Finish",
+      "class": "$AdEzSf",
+      "method": "$PdUELr",
+      "argc": 0,
+      "kind": "void"
     }
   ]
 }

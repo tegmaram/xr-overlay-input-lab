@@ -385,6 +385,9 @@ struct Ctx {
     bool spoof_crew_added = false;
     int spoof_crew_index = -1;
     int spoof_crew_orig_kind = 0;
+    int spoof_real_badge = 0;
+    bool spoof_real_badge_saved = false;
+    char spoof_myid_value[96] = {};
     char spoof_local_id[96] = {};
     int spoof_applied_badge = -2;
     double last_badge_spoof_ms = 0.0;
@@ -1578,6 +1581,13 @@ int local_badge_kind() {
     return r ? read_i32_boxed(r) : 0;
 }
 
+// The real badge kind, ignoring our local Held override. Used by EOS account
+// rotation so a local-only badge spoof never blocks fresh device identities.
+int real_badge_kind() {
+    if (ctx.spoof_real_badge_saved) return ctx.spoof_real_badge;
+    return local_badge_kind();
+}
+
 // Our static TryUnlock patch returns true without writing the private
 // <Unlocked> backing field. SessionRules.Update and SessionPanel read that
 // field directly (skipping Refresh/Track and building only the partial
@@ -1660,7 +1670,7 @@ void begin_account_rotation(double now) {
         void* args[1] = { s };
         invoke(ctx.m_rooms_setname, rooms, args, "RoomManager.SetName");
     }
-    const int badge = local_badge_kind();
+    const int badge = real_badge_kind();
     if (badge != 0) {
         // Badge proofs are cryptographically bound to the EOS ProductUserId;
         // rotating the device identity would invalidate staff/mod badges and
@@ -1876,12 +1886,15 @@ void restore_badge_spoof_state() {
     ctx.spoof_mine_saved = false;
     ctx.spoof_mine_orig = nullptr;
     ctx.spoof_mine_active = nullptr;
+    ctx.spoof_real_badge_saved = false;
+    ctx.spoof_real_badge = 0;
     if (ctx.spoof_myid_saved && ctx.spoof_myid_created && ctx.f_badges_myid) {
         set_static_obj(ctx.f_badges_myid, ctx.spoof_myid_orig);
     }
     ctx.spoof_myid_saved = false;
     ctx.spoof_myid_orig = nullptr;
     ctx.spoof_myid_created = false;
+    ctx.spoof_myid_value[0] = 0;
     if (ctx.spoof_crew_obj && ctx.spoof_crew_have_orig) {
         void* rules = ctx.f_rules_inst ? static_obj(ctx.f_rules_inst) : nullptr;
         if (!rules || !ctx.f_rules_crew || field_obj(rules, ctx.f_rules_crew) != ctx.spoof_crew_obj) {
@@ -1922,6 +1935,9 @@ void apply_badge_spoof(int badge, const char* local_id) {
         if (!ctx.spoof_mine_saved) {
             ctx.spoof_mine_orig = static_obj(ctx.f_badges_mine);
             ctx.spoof_mine_saved = true;
+            ctx.spoof_real_badge = ctx.spoof_mine_orig
+                ? *(int*)((char*)ctx.spoof_mine_orig + 0x10) : 0;
+            ctx.spoof_real_badge_saved = true;
         }
         if (!ctx.spoof_myid_saved && ctx.f_badges_myid) {
             void* cur = static_obj(ctx.f_badges_myid);
@@ -1929,7 +1945,19 @@ void apply_badge_spoof(int badge, const char* local_id) {
             ctx.spoof_myid_saved = true;
             if (!cur && api.string_new && local_id && local_id[0]) {
                 void* sid = api.string_new(local_id);
-                if (sid) { set_static_obj(ctx.f_badges_myid, sid); ctx.spoof_myid_created = true; }
+                if (sid) {
+                    set_static_obj(ctx.f_badges_myid, sid);
+                    ctx.spoof_myid_created = true;
+                    snprintf(ctx.spoof_myid_value, sizeof(ctx.spoof_myid_value), "%s", local_id);
+                }
+            }
+        } else if (ctx.spoof_myid_created && ctx.f_badges_myid && local_id &&
+                   strcmp(ctx.spoof_myid_value, local_id) != 0 && api.string_new) {
+            void* sid = api.string_new(local_id);
+            if (sid) {
+                set_static_obj(ctx.f_badges_myid, sid);
+                snprintf(ctx.spoof_myid_value, sizeof(ctx.spoof_myid_value), "%s", local_id);
+                login("badge spoof: myId updated to '%s'", local_id);
             }
         }
         if (ctx.spoof_applied_badge != badge || !ctx.spoof_mine_active ||
@@ -1954,6 +1982,24 @@ void apply_badge_spoof(int badge, const char* local_id) {
         void* ids = field_obj(crew, find_obj_field(crew, "ids"));
         void* kinds = field_obj(crew, find_obj_field(crew, "kinds"));
         if (!ids || !kinds) return;
+        if (ctx.spoof_crew_obj == crew && ctx.spoof_local_id[0] &&
+            strcmp(ctx.spoof_local_id, local_id) != 0) {
+            // EOS identity rotated while the badge spoof stayed on: undo the
+            // entry recorded for the old local id before adding the new one.
+            int old_idx = list_str_index_of(ids, ctx.spoof_local_id);
+            if (old_idx >= 0) {
+                if (ctx.spoof_crew_added) {
+                    list_remove_at(kinds, old_idx);
+                    list_remove_at(ids, old_idx);
+                } else if (old_idx == ctx.spoof_crew_index) {
+                    list_i32_set(kinds, old_idx, ctx.spoof_crew_orig_kind);
+                }
+            }
+            ctx.spoof_crew_have_orig = false;
+            ctx.spoof_crew_added = false;
+            ctx.spoof_crew_index = -1;
+            snprintf(ctx.spoof_local_id, sizeof(ctx.spoof_local_id), "%s", local_id);
+        }
         if (ctx.spoof_crew_obj != crew) {
             ctx.spoof_crew_obj = crew;
             ctx.spoof_crew_have_orig = false;
