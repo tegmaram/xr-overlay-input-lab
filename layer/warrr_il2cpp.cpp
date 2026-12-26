@@ -1667,10 +1667,18 @@ void spawn_selected(int kind) {
         void* res = invoke(ctx.m_armory_make_personal, armory, args, "Armory.MakePersonal");
         int nid = gun_net_id(res);
         if (res) {
-            // Make the spawned gun a real network world gun for every client
-            // and keep it from fading/destroying locally, so it can always be
-            // picked up by anyone (including after God Mode respawns).
+            // Make the spawned gun a real free network world gun. A freshly
+            // cloned prefab can still carry handIndex=0 from the template;
+            // clear that so the gun is not treated as already held.
+            if (ctx.f_gun_hand) set_field_i32(res, ctx.f_gun_hand, -1);
+            else *(int32_t*)((char*)res + 0x1f0) = -1;
+            void* nullref = nullptr;
+            if (ctx.f_gun_claim && api.field_set_value) api.field_set_value(res, ctx.f_gun_claim, &nullref);
+            if (ctx.f_gun_holder && api.field_set_value) api.field_set_value(res, ctx.f_gun_holder, &nullref);
+            // Do not let Armory's dropped-gun fade list destroy/return it.
             forget_armory_fade(res);
+            // Packet 14 (Gun.Released): remote clients create the gun from id,
+            // position, rotation and ammo and keep it as a free pickup.
             broadcast_world_gun(res, "WarNet.GunRelease(spawn)");
             remember_spawned_net_gun(nid);
         }
