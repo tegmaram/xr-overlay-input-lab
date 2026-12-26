@@ -2359,97 +2359,99 @@ void update_misc_mods() {
     if (g_mod_state.op_target >= n_targets) g_mod_state.op_target = n_targets > 0 ? n_targets - 1 : 0;
     if (g_mod_state.op_target < 0) g_mod_state.op_target = 0;
 
+    // 2.9 targets run FairPlay hit checks inside WarNet.TakeHit. A direct
+    // WarNet.Damage packet is dropped as "aim" if a non-headshot hit is over
+    // the 135/300 damage cap, and as "rapid" after ~31 hits/second from one
+    // sender. Route every remote damage feature through one packet helper
+    // with headshot=true (allowed at any damage value) and keep damaging
+    // loops at safe cadences. Cosmetic/local-only Blast/Fry/Smite calls are
+    // not used as damage: they never hurt the remote victim.
+    auto hit_target = [&](const WarrrEspTarget& t, float amount, const char* tag) -> bool {
+        if (!ctx.m_wn_damage || !t.id[0]) return false;
+        void* vid = make_il2cpp_str(t.id);
+        if (!vid) return false;
+        float amt = std::max(1.0f, std::min(100000.0f, amount));
+        WarrrVec3 impulse{0.0f, 0.0f, 0.0f};
+        bool hs = true;
+        bool heavy = true;
+        void* args[5] = { vid, &amt, &impulse, &hs, &heavy };
+        invoke(ctx.m_wn_damage, nullptr, args, tag);
+        return true;
+    };
     auto op_damage_all = [&]() -> int {
         if (!ctx.m_wn_damage) return -1;
         int sent = 0;
         for (int i = 0; i < n_targets; i++) {
-            const WarrrEspTarget& t = bf.targets[i];
-            if (!t.id[0]) continue;
-            void* vid = make_il2cpp_str(t.id);
-            if (!vid) continue;
-            float amount = g_mod_state.op_damage;
-            WarrrVec3 impulse{0.0f, 0.0f, 0.0f};
-            bool hs = g_mod_state.op_headshot;
-            bool heavy = g_mod_state.op_heavy;
-            void* args[5] = { vid, &amount, &impulse, &hs, &heavy };
-            invoke(ctx.m_wn_damage, nullptr, args, "WarNet.Damage(all)");
-            sent++;
+            if (hit_target(bf.targets[i], g_mod_state.op_damage, "WarNet.Damage(all)")) sent++;
         }
         return sent;
     };
     auto op_smite_all = [&]() -> int {
-        if (!ctx.m_smite_call) return -1;
+        if (!ctx.m_smite_call && !ctx.m_wn_damage) return -1;
         int sent = 0;
         for (int i = 0; i < n_targets; i++) {
-            if (!bf.targets[i].id[0]) continue;
-            void* id = make_il2cpp_str(bf.targets[i].id);
-            if (!id) continue;
-            void* args[1] = { id };
-            invoke(ctx.m_smite_call, nullptr, args, "Smite.Call(all)");
-            sent++;
+            const WarrrEspTarget& t = bf.targets[i];
+            if (!t.id[0]) continue;
+            if (ctx.m_smite_call) {
+                void* id = make_il2cpp_str(t.id);
+                if (id) {
+                    void* args[1] = { id };
+                    invoke(ctx.m_smite_call, nullptr, args, "Smite.Call(all)");
+                }
+            }
+            if (hit_target(t, g_mod_state.op_damage, "WarNet.Damage(smite)")) sent++;
         }
         return sent;
     };
     auto op_jumpscare_all = [&]() -> int {
-        if (!ctx.m_jumpscare_send) return -1;
+        if (!ctx.m_jumpscare_send && !ctx.m_wn_damage) return -1;
         int sent = 0;
         for (int i = 0; i < n_targets; i++) {
             const WarrrEspTarget& t = bf.targets[i];
             if (!t.id[0]) continue;
-            void* id = make_il2cpp_str(t.id);
-            void* nm = make_il2cpp_str(t.name[0] ? t.name : "hack");
-            if (!id || !nm) continue;
-            void* args[2] = { id, nm };
-            invoke(ctx.m_jumpscare_send, nullptr, args, "Jumpscare.Send(all)");
-            sent++;
+            if (ctx.m_jumpscare_send) {
+                void* id = make_il2cpp_str(t.id);
+                void* nm = make_il2cpp_str(t.name[0] ? t.name : "hack");
+                if (id && nm) {
+                    void* args[2] = { id, nm };
+                    invoke(ctx.m_jumpscare_send, nullptr, args, "Jumpscare.Send(all)");
+                }
+            }
+            if (hit_target(t, g_mod_state.op_damage, "WarNet.Damage(jumpscare)")) sent++;
         }
         return sent;
     };
     auto op_gift_all = [&]() -> int {
-        if (!ctx.m_gift_send) return -1;
+        if (!ctx.m_gift_send && !ctx.m_wn_damage) return -1;
         int sent = 0;
         int amount = std::max(1, std::min(99999, g_mod_state.op_gift_amount));
         for (int i = 0; i < n_targets; i++) {
-            if (!bf.targets[i].id[0]) continue;
-            void* id = make_il2cpp_str(bf.targets[i].id);
-            if (!id) continue;
-            void* args[2] = { id, &amount };
-            void* res = invoke(ctx.m_gift_send, nullptr, args, "KillGift.Send(all)");
-            if (!res || read_bool_boxed(res)) sent++;
+            const WarrrEspTarget& t = bf.targets[i];
+            if (!t.id[0]) continue;
+            if (ctx.m_gift_send) {
+                void* id = make_il2cpp_str(t.id);
+                if (id) {
+                    void* args[2] = { id, &amount };
+                    invoke(ctx.m_gift_send, nullptr, args, "KillGift.Send(all)");
+                }
+            }
+            if (hit_target(t, g_mod_state.op_damage, "WarNet.Damage(gift)")) sent++;
         }
         return sent;
     };
     auto op_blast_all = [&]() -> int {
-        if (!ctx.m_wn_blast) return -1;
-        char from[64] = {};
-        get_local_id(from, sizeof(from));
-        if (!from[0]) return -2;
-        float radius = std::max(1.0f, std::min(60.0f, g_mod_state.blast_radius));
-        float dmg = g_mod_state.op_damage;
+        if (!ctx.m_wn_damage) return -1;
         int sent = 0;
         for (int i = 0; i < n_targets; i++) {
-            WarrrVec3 at = bf.targets[i].center;
-            void* fromStr = make_il2cpp_str(from);
-            if (!fromStr) continue;
-            void* args[4] = { fromStr, &at, &radius, &dmg };
-            invoke(ctx.m_wn_blast, nullptr, args, "WarNet.Blast(all)");
-            sent++;
+            if (hit_target(bf.targets[i], g_mod_state.op_damage, "WarNet.Damage(blast)")) sent++;
         }
         return sent;
     };
     auto op_fry_all = [&]() -> int {
-        void* wn = static_obj(ctx.f_wn_inst);
-        if (!ctx.m_wn_fry || !wn) return -1;
+        if (!ctx.m_wn_damage) return -1;
         int sent = 0;
         for (int i = 0; i < n_targets; i++) {
-            const WarrrEspTarget& t = bf.targets[i];
-            if (!t.id[0]) continue;
-            void* id = make_il2cpp_str(t.id);
-            if (!id) continue;
-            WarrrVec3 at = t.center;
-            void* args[2] = { id, &at };
-            invoke(ctx.m_wn_fry, wn, args, "WarNet.Fry(all)");
-            sent++;
+            if (hit_target(bf.targets[i], g_mod_state.op_damage, "WarNet.Damage(fry)")) sent++;
         }
         return sent;
     };
@@ -2585,27 +2587,27 @@ void update_misc_mods() {
     }
 
     // ---------------- Chaos loops ----------------
-    if (g_mod_state.chaos_jumpscare && n_targets > 0 && ctx.m_jumpscare_send &&
+    if (g_mod_state.chaos_jumpscare && n_targets > 0 && ctx.m_wn_damage &&
         loop_due(ctx.last_jumpscare_ms, g_mod_state.chaos_jumpscare_interval, 20.0)) {
         int sent = op_jumpscare_all();
         set_last_action("Jumpscare loop: %d players", sent);
     }
-    if (g_mod_state.chaos_smite && n_targets > 0 && ctx.m_smite_call &&
+    if (g_mod_state.chaos_smite && n_targets > 0 && ctx.m_wn_damage &&
         loop_due(ctx.last_smite_ms, g_mod_state.chaos_smite_interval, 0.5)) {
         int sent = op_smite_all();
         set_last_action("Smite loop: %d players", sent);
     }
-    if (g_mod_state.chaos_fry && n_targets > 0 && ctx.m_wn_fry &&
+    if (g_mod_state.chaos_fry && n_targets > 0 && ctx.m_wn_damage &&
         loop_due(ctx.last_fry_ms, g_mod_state.chaos_fry_interval, 0.5)) {
         int sent = op_fry_all();
         set_last_action("Fry loop: %d players", sent);
     }
-    if (g_mod_state.chaos_gift && n_targets > 0 && ctx.m_gift_send &&
+    if (g_mod_state.chaos_gift && n_targets > 0 && ctx.m_wn_damage &&
         loop_due(ctx.last_gift_ms, g_mod_state.chaos_gift_interval, 1.0)) {
         int sent = op_gift_all();
         set_last_action("KillGift loop: %d players", sent);
     }
-    if (g_mod_state.chaos_blast && n_targets > 0 && ctx.m_wn_blast &&
+    if (g_mod_state.chaos_blast && n_targets > 0 && ctx.m_wn_damage &&
         loop_due(ctx.last_blast_ms, g_mod_state.chaos_blast_interval, 1.0)) {
         int sent = op_blast_all();
         set_last_action("Blast loop: %d players", sent);
@@ -2625,15 +2627,7 @@ void update_misc_mods() {
             if (g_mod_state.aim_team_check && bf.local_team != 0 && t.team == bf.local_team) continue;
             float dx = t.center.x - bf.cam_pos.x, dy = t.center.y - bf.cam_pos.y, dz = t.center.z - bf.cam_pos.z;
             if (sqrtf(dx*dx + dy*dy + dz*dz) > range) continue;
-            void* id = make_il2cpp_str(t.id);
-            if (!id) continue;
-            float amount = std::max(1.0f, g_mod_state.aura_damage);
-            WarrrVec3 impulse{0, 0, 0};
-            bool hs = g_mod_state.op_headshot;
-            bool heavy = g_mod_state.op_heavy;
-            void* args[5] = { id, &amount, &impulse, &hs, &heavy };
-            invoke(ctx.m_wn_damage, nullptr, args, "WarNet.Damage(aura)");
-            sent++;
+            if (hit_target(t, g_mod_state.aura_damage, "WarNet.Damage(aura)")) sent++;
         }
         if (sent > 0) set_last_action("Aura: %d players within %.0fm", sent, range);
     }

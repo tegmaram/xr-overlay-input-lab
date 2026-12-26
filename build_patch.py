@@ -98,8 +98,11 @@ def resolve_targets(dump_path):
         if rva is None:
             missing.append(t)
         else:
-            resolved.append({"key": t["key"], "class": t["class"], "method": t["method"],
-                             "argc": int(t.get("argc", 0)), "kind": t["kind"], "va": rva})
+            ent = {"key": t["key"], "class": t["class"], "method": t["method"],
+                   "argc": int(t.get("argc", 0)), "kind": t["kind"], "va": rva}
+            if "offset" in t: ent["offset"] = int(t["offset"])
+            if "bytes" in t: ent["bytes"] = t["bytes"]
+            resolved.append(ent)
     if missing:
         raise RuntimeError("Patch targets not found in dump: " +
                            ", ".join(f"{m['class']}::{m['method']}" for m in missing))
@@ -136,7 +139,11 @@ def va2off(v, segs):
     raise ValueError(f"VA {v:#x} outside mapped segments")
 
 
-def encode(kind):
+def encode(kind, raw=None):
+    if kind == "bytes":
+        if not raw:
+            raise ValueError("bytes kind requires hex bytes")
+        return bytes.fromhex(str(raw))
     if kind == "void":
         return struct.pack("<I", 0xD65F03C0)              # ret
     if kind == "false_w0":
@@ -166,10 +173,11 @@ def build():
     if resolved is None and os.path.exists(resolved_json):
         resolved = json.load(open(resolved_json)).get("patches")
     if resolved:
-        patches = [(p["key"], int(p["va"]), p["kind"]) for p in resolved]
+        patches = [(p["key"], int(p["va"]) + int(p.get("offset", 0)), p["kind"], p.get("bytes"))
+                   for p in resolved]
         print(f"[patch] resolved {len(patches)} targets by name from dump.cs")
     else:
-        patches = [(n, va, k) for n, va, k in LEGACY_126]
+        patches = [(n, va, k, None) for n, va, k in LEGACY_126]
         print(f"[patch] using legacy 1.26 RVA table ({len(patches)} targets)")
 
     tmp = tempfile.mkdtemp(prefix="warrr_patch_")
@@ -179,10 +187,10 @@ def build():
         segs = load_elf_load_segments(bytes(data[:0x4000]))
         diff = data[:]
         manifest = []
-        for name, va, kind in patches:
+        for name, va, kind, raw in patches:
             off = va2off(va, segs)
             old = bytes(diff[off:off + 8])
-            new = encode(kind)
+            new = encode(kind, raw)
             diff[off:off + len(new)] = new
             manifest.append({"symbol": name, "va": hex(va), "file_off": hex(off),
                              "old": old.hex(), "new": new.hex()})
@@ -227,7 +235,7 @@ def build():
         subprocess.run([find_sdk_tool("apksigner", env), "verify", out_apk], check=True, env=env)
         open(os.path.join(ROOT, "patch_manifest.json"), "w").write(json.dumps(manifest, indent=2))
         open(resolved_json, "w").write(json.dumps({"count": len(resolved) if resolved else len(patches),
-                                                   "patches": resolved or [{"key": n, "va": hex(va), "kind": k} for n, va, k in patches]}, indent=2))
+                                                   "patches": resolved or [{"key": n, "va": hex(va), "kind": k} for n, va, k, _raw in patches]}, indent=2))
         print(f"Built {out_apk}")
         print(f"Patched {len(manifest)} methods")
         for m in manifest:

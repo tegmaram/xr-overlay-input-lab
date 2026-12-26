@@ -290,6 +290,42 @@
       "method": "$PdUELr",
       "argc": 0,
       "kind": "void"
+    },
+    {
+      "key": "MapVote::Update::no_godmode_gun_restrict_a",
+      "class": "MapVote",
+      "method": "Update",
+      "argc": 0,
+      "kind": "bytes",
+      "offset": 520,
+      "bytes": "09030012"
+    },
+    {
+      "key": "MapVote::Update::no_godmode_gun_restrict_b",
+      "class": "MapVote",
+      "method": "Update",
+      "argc": 0,
+      "kind": "bytes",
+      "offset": 700,
+      "bytes": "1f210039"
+    },
+    {
+      "key": "MapVote::Update::no_godmode_blade_lock",
+      "class": "MapVote",
+      "method": "Update",
+      "argc": 0,
+      "kind": "bytes",
+      "offset": 780,
+      "bytes": "14008052"
+    },
+    {
+      "key": "WarNet::CanDamage::ignore_godmode_outgoing",
+      "class": "WarNet",
+      "method": "$tKOCMQ",
+      "argc": 2,
+      "kind": "bytes",
+      "offset": 288,
+      "bytes": "1f2003d5"
     }
   ]
 }
