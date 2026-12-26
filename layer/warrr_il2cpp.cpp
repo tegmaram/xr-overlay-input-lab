@@ -253,6 +253,7 @@ struct Ctx {
     // Gun fields
     void* f_gun_muzzle = nullptr;
     void* f_gun_title = nullptr;
+    void* f_gun_action = nullptr;
     void* f_gun_capacity = nullptr;
     void* f_gun_damage = nullptr;
     void* f_gun_spread = nullptr;
@@ -414,6 +415,7 @@ struct Ctx {
         void* gun = nullptr;
         float damage = 0, spread = 0, firerate = 0, kickback = 0, kickup = 0, range = 0, push = 0;
         int pellets = 1;
+        int action = 1;
         bool valid = false;
         // Saved muzzle local rotation so silent aim can be cleanly released
         // when no target is inside the (right-hand aim) FOV cone.
@@ -1102,6 +1104,7 @@ bool init_bridge() {
     ctx.f_hand_gun = ff(ctx.cls_hand, "$YEdzXN");
     ctx.f_gun_muzzle = ff(ctx.cls_gun, "muzzle");
     ctx.f_gun_title = ff(ctx.cls_gun, "title");
+    ctx.f_gun_action = ff(ctx.cls_gun, "action");
     ctx.f_gun_capacity = ff(ctx.cls_gun, "capacity");
     ctx.f_gun_damage = ff(ctx.cls_gun, "damage");
     ctx.f_gun_spread = ff(ctx.cls_gun, "spread");
@@ -2283,6 +2286,7 @@ void update_misc_mods() {
                         g.push = field_f32(gun, ctx.f_gun_push);
                         g.pellets = ctx.f_gun_pellets ? field_i32(gun, ctx.f_gun_pellets) : 1;
                         if (g.pellets < 1) g.pellets = 1;
+                        g.action = ctx.f_gun_action ? field_i32(gun, ctx.f_gun_action) : 1;
                         g.muzzle = ctx.f_gun_muzzle ? field_obj(gun, ctx.f_gun_muzzle) : nullptr;
                         g.have_muzzle_local = g.muzzle && get_local_rotation(g.muzzle, &g.muzzle_local);
                         g.valid = true;
@@ -2309,11 +2313,15 @@ void update_misc_mods() {
             const int extraPel = std::max(0, std::min(20, g_mod_state.extra_pellets));
             if (g.damage > 0.0f) set_field_f32(gun, ctx.f_gun_damage, g.damage * dmgMult);
             set_field_f32(gun, ctx.f_gun_spread, g_mod_state.no_spread ? 0.0f : g.spread);
-            // Static analysis of Gun.Pull (0x18FD308): nextShot = Time.time +
-            // 60.0f / fireRate. fireRate is RPM-like, NOT seconds per shot.
-            // Rapid fire therefore sets fireRate = 60 / desired delay (taking
-            // the max so we never slow a gun down) and also zeroes nextShot
-            // every tick to allow fire on every game frame.
+            // Static analysis of Gun.Pull: Semi/Revolver use arg1 (trigger
+            // press edge) while Auto (action==1) uses arg2 (trigger held).
+            // Temporarily turning rapid-fire guns into action Auto makes
+            // semi-auto/pump/bolt weapons fire continuously while the
+            // trigger is held, instead of requiring repeated trigger pulls.
+            // nextShot = Time.time + 60 / fireRate, so rapid fire also raises
+            // fireRate and zeroes nextShot every tick for full-auto cadence.
+            if (ctx.f_gun_action)
+                set_field_i32(gun, ctx.f_gun_action, g_mod_state.rapid_fire ? 1 : g.action);
             if (g.firerate > 0.0f)
                 set_field_f32(gun, ctx.f_gun_firerate,
                               g_mod_state.rapid_fire ? std::max(g.firerate, 60.0f / rfDelay) : g.firerate);
