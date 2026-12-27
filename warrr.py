@@ -319,8 +319,17 @@ def install_apk(serial=None):
     if not OUT_APK.exists():
         print(f"[adb] no built APK found in {WAR}/ (run ./setup.sh first)")
         return False
-    print(f"[adb] installing {OUT_APK} on {serial} ...")
-    p = run(["adb", "-s", serial, "install", "-r", str(OUT_APK)], timeout=300)
+    # Clean install: stop and remove the old package + its data first, so
+    # stale installed builds / cached files never survive an upgrade.
+    run(["adb", "-s", serial, "shell", "am", "force-stop", PACKAGE], timeout=15)
+    print(f"[adb] uninstalling old {PACKAGE} + app data on {serial} ...")
+    up = run(["adb", "-s", serial, "uninstall", PACKAGE], timeout=120)
+    uout = ((up.stdout or "") + (up.stderr or "")).strip()
+    print("[adb]", uout.splitlines()[-1] if uout else "(not installed)")
+    run(["adb", "-s", serial, "shell",
+         f"rm -rf /sdcard/Android/data/{PACKAGE} /sdcard/Android/obb/{PACKAGE}"], timeout=30)
+    print(f"[adb] installing clean {OUT_APK} on {serial} ...")
+    p = run(["adb", "-s", serial, "install", str(OUT_APK)], timeout=300)
     ok = p.returncode == 0 and "Success" in (p.stdout or "")
     print("[adb]", (p.stdout or p.stderr or "").strip().splitlines()[-1] if (p.stdout or p.stderr) else "")
     if ok:
