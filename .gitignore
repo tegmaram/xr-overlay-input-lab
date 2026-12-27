@@ -18,6 +18,7 @@ tools/il2cppdumper/il2cpp.h
 tools/il2cppdumper/stringliteral.json
 tools/il2cppdumper/DummyDll/
 build_info.json
+!docs/build_info.json
 resolved_patches.json
 itch_cache.json
 

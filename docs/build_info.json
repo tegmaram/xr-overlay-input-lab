@@ -1,0 +1,16 @@
+{
+  "built_at": "2026-12-27 13:52 UTC",
+  "mod": "THE WARRR stealth mod",
+  "package": "com.sef.THEWARRR",
+  "game_version": "1.29",
+  "upload_file": null,
+  "itch_page_title": "TheNeverEndingWar (2.9 !Update!)",
+  "itch_page_version": "2.9",
+  "itch_updated": "27 December 2026 @ 07:35 UTC",
+  "patch_count": 46,
+  "apk": "war/THE_WARRR_2.9_stealth.apk",
+  "apk_size": 231222395,
+  "apk_sha256": "a3f649f1b44e34ae26e1be9f7e7692731a666b1b12ab345a0ebae592b8e984b2",
+  "original_apk": "war/TheNeverEndingWar v2.9.apk",
+  "layer": "XR_APILAYER_WARRR"
+}
