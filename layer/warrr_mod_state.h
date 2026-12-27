@@ -11,7 +11,6 @@ enum WarrrFeatureMode {
 struct WarrrModState {
     // UI
     int tab = 0;                 // 0 visuals, 1 aimbot, 2 spawner, 3 misc
-    int menu_button = 0;         // 0 = left Y, 1 = left Menu, 2 = left X, 3 = right B
     bool panel_visible = true;
     bool panel_minimized = false;
     bool hold_down = false;
@@ -44,6 +43,7 @@ struct WarrrModState {
     // Aimbot (silent aim rotates the held gun's muzzle transform, so the
     // visible gun/camera stay still while Gun::Shoot reads the aimed forward)
     bool aimbot = false;
+    bool silent_wallbang = false; // silent aim: ignore world colliders, shoot through walls
     bool aim_head = true;
     bool aim_team_check = true;
     bool aim_trigger_only = false;

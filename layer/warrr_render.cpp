@@ -13,6 +13,13 @@
 #include <ctime>
 #include <vector>
 
+// Shared UI metrics: wider panel, smaller type and controls, tighter rounding.
+static constexpr float kUiBodyPx = 18.0f;
+static constexpr float kUiSmallPx = 12.0f;
+static constexpr float kUiLabelPx = 13.5f;
+static constexpr float kUiRowH = 32.0f;
+static constexpr float kUiBtnH = 30.0f;
+
 static float v_len(const WarrrVec3& v) { return sqrtf(v.x*v.x + v.y*v.y + v.z*v.z); }
 static WarrrVec3 v_norm(WarrrVec3 v) { float l = v_len(v); if (l < 1e-5f) return {0,0,1}; return {v.x/l, v.y/l, v.z/l}; }
 static WarrrVec3 v_cross(WarrrVec3 a, WarrrVec3 b) { return {a.y*b.z - a.z*b.y, a.z*b.x - a.x*b.z, a.x*b.y - a.y*b.x}; }
@@ -303,33 +310,34 @@ static bool init_imgui() {
     io.DisplaySize = ImVec2((float)q.width, (float)q.height);
     io.DeltaTime = 1.0f / 72.0f;
 
-    // Prefer a real system font at a readable VR size; fall back to scaled default.
-    ImFont* font = io.Fonts->AddFontFromFileTTF("/system/fonts/Roboto-Regular.ttf", 24.0f);
-    g_fontSmall = io.Fonts->AddFontFromFileTTF("/system/fonts/Roboto-Regular.ttf", 15.0f);
+    // Prefer a real system font; slightly smaller than the old 24px text so
+    // the wider menu stays airy instead of bunching every control together.
+    ImFont* font = io.Fonts->AddFontFromFileTTF("/system/fonts/Roboto-Regular.ttf", kUiBodyPx);
+    g_fontSmall = io.Fonts->AddFontFromFileTTF("/system/fonts/Roboto-Regular.ttf", kUiSmallPx);
     if (!font) {
         io.Fonts->AddFontDefault();
-        io.FontGlobalScale = 2.0f;
+        io.FontGlobalScale = 1.5f;
         warrr_log("ImGui: using scaled default font");
     } else {
-        warrr_log("ImGui: loaded Roboto 24px + 15px");
+        warrr_log("ImGui: loaded Roboto %.0fpx + %.0fpx", kUiBodyPx, kUiSmallPx);
     }
 
     ImGui::StyleColorsDark();
     ImGuiStyle& st = ImGui::GetStyle();
-    st.WindowRounding = 16.0f;
+    st.WindowRounding = 8.0f;
     st.WindowBorderSize = 1.0f;
-    st.FrameRounding = 10.0f;
-    st.GrabRounding = 8.0f;
-    st.PopupRounding = 10.0f;
-    st.ScrollbarRounding = 8.0f;
-    st.TabRounding = 8.0f;
-    st.ChildRounding = 12.0f;
+    st.FrameRounding = 6.0f;
+    st.GrabRounding = 4.0f;
+    st.PopupRounding = 6.0f;
+    st.ScrollbarRounding = 4.0f;
+    st.TabRounding = 5.0f;
+    st.ChildRounding = 6.0f;
     st.WindowPadding = ImVec2(14.0f, 10.0f);
-    st.FramePadding = ImVec2(8.0f, 5.0f);
-    st.ItemSpacing = ImVec2(8.0f, 5.0f);
-    st.ItemInnerSpacing = ImVec2(8.0f, 5.0f);
-    st.ScrollbarSize = 9.0f;
-    st.GrabMinSize = 14.0f;
+    st.FramePadding = ImVec2(7.0f, 3.0f);
+    st.ItemSpacing = ImVec2(6.0f, 3.0f);
+    st.ItemInnerSpacing = ImVec2(6.0f, 3.0f);
+    st.ScrollbarSize = 8.0f;
+    st.GrabMinSize = 12.0f;
     ImVec4* c = st.Colors;
     c[ImGuiCol_Text] = ImVec4(0.95f, 0.95f, 0.96f, 1.0f);
     c[ImGuiCol_TextDisabled] = ImVec4(0.60f, 0.60f, 0.63f, 1.0f);
@@ -467,8 +475,8 @@ static void draw_fit_text(ImDrawList* dl, ImVec2 pos, float maxW, ImU32 col, con
 // ---------------------------------------------------------------------------
 
 static void section_label(const char* title) {
-    if (g_fontSmall) ImGui::PushFont(g_fontSmall, 16.0f);
-    ImGui::Dummy(ImVec2(1.0f, 2.0f));
+    if (g_fontSmall) ImGui::PushFont(g_fontSmall, kUiLabelPx);
+    ImGui::Dummy(ImVec2(1.0f, 1.0f));
     ImGui::TextColored(ImVec4(0.48f, 0.72f, 0.98f, 1.0f), "%s", title);
     if (g_fontSmall) ImGui::PopFont();
     ImGui::Dummy(ImVec2(1.0f, 1.0f));
@@ -485,7 +493,7 @@ static bool group_header(const char* id, const char* title, const char* summary,
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.075f, 0.10f, 0.14f, 0.95f));
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.11f, 0.17f, 0.25f, 1.0f));
     ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.14f, 0.23f, 0.34f, 1.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10.0f, 7.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 4.0f));
     const bool open = ImGui::CollapsingHeader(label, flags);
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(3);
@@ -498,20 +506,20 @@ static bool min_toggle(const char* id, const char* label, bool* value, float wid
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImGui::PushID(id);
     const ImVec2 p = ImGui::GetCursorScreenPos();
-    const float h = 44.0f;
+    const float h = kUiRowH;
     const bool clicked = ImGui::InvisibleButton("##t", ImVec2(width, h));
     const bool hovered = ImGui::IsItemHovered();
     const ImVec2 b(p.x + width, p.y + h);
     const ImU32 bg = *value ? IM_COL32(22, 84, 126, hovered ? 255 : 235)
                             : (hovered ? IM_COL32(30, 36, 47, 245) : IM_COL32(18, 22, 29, 240));
-    dl->AddRectFilled(p, b, bg, 9.0f);
-    dl->AddRect(p, b, *value ? IM_COL32(70, 150, 205, 220) : IM_COL32(42, 50, 64, 200), 9.0f, 0, 1.0f);
+    dl->AddRectFilled(p, b, bg, 6.0f);
+    dl->AddRect(p, b, *value ? IM_COL32(70, 150, 205, 220) : IM_COL32(42, 50, 64, 200), 6.0f, 0, 1.0f);
     const float ty = p.y + (h - ImGui::GetFontSize()) * 0.5f;
-    dl->AddText(ImVec2(p.x + 14.0f, ty), IM_COL32(240, 245, 252, 255), label);
+    dl->AddText(ImVec2(p.x + 10.0f, ty), IM_COL32(240, 245, 252, 255), label);
     const char* state = *value ? "ON" : "OFF";
     const ImVec2 ts = ImGui::CalcTextSize(state);
-    const float pillW = 58.0f, pillH = 26.0f;
-    const ImVec2 pp(p.x + width - pillW - 10.0f, p.y + (h - pillH) * 0.5f);
+    const float pillW = 48.0f, pillH = 20.0f;
+    const ImVec2 pp(p.x + width - pillW - 8.0f, p.y + (h - pillH) * 0.5f);
     dl->AddRectFilled(pp, ImVec2(pp.x + pillW, pp.y + pillH),
                       *value ? IM_COL32(105, 192, 255, 255) : IM_COL32(48, 56, 72, 255), pillH * 0.5f);
     dl->AddText(ImVec2(pp.x + (pillW - ts.x) * 0.5f, pp.y + (pillH - ts.y) * 0.5f),
@@ -523,7 +531,7 @@ static bool min_toggle(const char* id, const char* label, bool* value, float wid
 
 static void min_slider(const char* id, const char* label, float* val, float mn, float mx, const char* fmt, float width) {
     ImGui::PushID(id);
-    if (g_fontSmall) ImGui::PushFont(g_fontSmall, 20.0f);
+    if (g_fontSmall) ImGui::PushFont(g_fontSmall, kUiLabelPx);
     ImGui::TextUnformatted(label);
     if (g_fontSmall) ImGui::PopFont();
     ImGui::SetNextItemWidth(width);
@@ -533,7 +541,7 @@ static void min_slider(const char* id, const char* label, float* val, float mn, 
 
 static void min_slider_int(const char* id, const char* label, int* val, int mn, int mx, const char* fmt, float width) {
     ImGui::PushID(id);
-    if (g_fontSmall) ImGui::PushFont(g_fontSmall, 20.0f);
+    if (g_fontSmall) ImGui::PushFont(g_fontSmall, kUiLabelPx);
     ImGui::TextUnformatted(label);
     if (g_fontSmall) ImGui::PopFont();
     ImGui::SetNextItemWidth(width);
@@ -544,11 +552,11 @@ static void min_slider_int(const char* id, const char* label, int* val, int mn, 
 static int min_segment(const char* id, const char* label, int* value, const char* const* opts, int n, float width) {
     ImGui::PushID(id);
     if (label && label[0]) {
-        if (g_fontSmall) ImGui::PushFont(g_fontSmall, 20.0f);
+        if (g_fontSmall) ImGui::PushFont(g_fontSmall, kUiLabelPx);
         ImGui::TextUnformatted(label);
         if (g_fontSmall) ImGui::PopFont();
     }
-    const float gap = 6.0f;
+    const float gap = 4.0f;
     const float bw = (width - gap * (float)(n - 1)) / (float)n;
     int clicked = *value;
     for (int i = 0; i < n; i++) {
@@ -559,8 +567,8 @@ static int min_segment(const char* id, const char* label, int* value, const char
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, active ? ImVec4(0.90f, 0.96f, 1.0f, 1.0f) : ImVec4(0.14f, 0.18f, 0.24f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, active ? ImVec4(0.82f, 0.93f, 1.0f, 1.0f) : ImVec4(0.10f, 0.13f, 0.18f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_Text, active ? ImVec4(0.04f, 0.09f, 0.14f, 1.0f) : ImVec4(0.80f, 0.85f, 0.92f, 1.0f));
-        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.0f);
-        if (ImGui::Button(opts[i], ImVec2(bw, 34.0f))) clicked = i;
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5.0f);
+        if (ImGui::Button(opts[i], ImVec2(bw, 26.0f))) clicked = i;
         ImGui::PopStyleVar();
         ImGui::PopStyleColor(4);
         ImGui::PopID();
@@ -572,7 +580,8 @@ static int min_segment(const char* id, const char* label, int* value, const char
 
 enum MinBtnStyle { MB_NORMAL = 0, MB_BLUE = 1, MB_PURPLE = 2, MB_RED = 3 };
 
-static bool min_button(const char* label, float width, float height = 36.0f, MinBtnStyle style = MB_NORMAL) {
+static bool min_button(const char* label, float width, float height = kUiBtnH, MinBtnStyle style = MB_NORMAL) {
+    if (height > kUiBtnH) height = kUiBtnH;
     ImVec4 bg, hov, act, txt;
     switch (style) {
         case MB_BLUE:   bg = ImVec4(0.12f, 0.42f, 0.64f, 1.0f); hov = ImVec4(0.17f, 0.53f, 0.77f, 1.0f); act = ImVec4(0.10f, 0.34f, 0.52f, 1.0f); txt = ImVec4(0.95f, 0.98f, 1.0f, 1.0f); break;
@@ -584,7 +593,7 @@ static bool min_button(const char* label, float width, float height = 36.0f, Min
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, hov);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, act);
     ImGui::PushStyleColor(ImGuiCol_Text, txt);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5.0f);
     const bool clicked = ImGui::Button(label, ImVec2(width, height));
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(4);
@@ -603,8 +612,8 @@ static int draw_tabs_min(float contentW, int active, const char* const* names, i
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, on ? ImVec4(0.90f, 0.96f, 1.0f, 1.0f) : ImVec4(0.12f, 0.16f, 0.22f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, on ? ImVec4(0.82f, 0.93f, 1.0f, 1.0f) : ImVec4(0.09f, 0.12f, 0.17f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(0.04f, 0.09f, 0.14f, 1.0f) : ImVec4(0.80f, 0.85f, 0.92f, 1.0f));
-        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 9.0f);
-        if (ImGui::Button(names[i], ImVec2(w, 38.0f))) clicked = i;
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5.0f);
+        if (ImGui::Button(names[i], ImVec2(w, 28.0f))) clicked = i;
         ImGui::PopStyleVar();
         ImGui::PopStyleColor(4);
         ImGui::PopID();
@@ -641,9 +650,9 @@ static void draw_ui(float width, float height) {
     draw_fit_text(dl, p0 + ImVec2(0, 0), 260.0f, IM_COL32(245, 247, 250, 255), "THE WARRR");
     char fps[32];
     snprintf(fps, sizeof(fps), "%.0f FPS · 2.9", ImGui::GetIO().Framerate);
-    const float fw = g_fontSmall ? g_fontSmall->CalcTextSizeA(15.0f, 1000.0f, 0.0f, fps).x : 0.0f;
-    if (g_fontSmall) draw_fit_text(dl, p0 + ImVec2(contentW - fw, 6.0f), fw + 2.0f, IM_COL32(130, 142, 160, 255), fps, g_fontSmall, 15.0f);
-    ImGui::Dummy(ImVec2(1.0f, 28.0f));
+    const float fw = g_fontSmall ? g_fontSmall->CalcTextSizeA(kUiSmallPx, 1000.0f, 0.0f, fps).x : 0.0f;
+    if (g_fontSmall) draw_fit_text(dl, p0 + ImVec2(contentW - fw, 6.0f), fw + 2.0f, IM_COL32(130, 142, 160, 255), fps, g_fontSmall, kUiSmallPx);
+    ImGui::Dummy(ImVec2(1.0f, 22.0f));
 
     static const char* kTabs[4] = { "VISUALS", "AIMBOT", "SPAWNER", "MISC" };
     const int nt = draw_tabs_min(contentW, tab, kTabs, 4);
@@ -667,23 +676,22 @@ static void draw_ui(float width, float height) {
             min_toggle("fovring", "AIM FOV RING (AROUND CROSSHAIR)", &g_mod_state.esp_fov_circle, contentW);
             min_slider("range", "MAX DISTANCE", &g_mod_state.esp_distance_max, 10.0f, 300.0f, "%.0f m", contentW);
             if (g_fontSmall) {
-                ImGui::PushFont(g_fontSmall, 15.0f);
+                ImGui::PushFont(g_fontSmall, kUiSmallPx);
                 ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Enemies RED · teammates CYAN · crosshair = muzzle hit point");
                 ImGui::PopFont();
             }
         }
         {
-            static const char* kMenuBtns[4] = { "Y", "MENU", "X", "B" };
-            min_segment("menubtn", "MENU BUTTON (CLOSES MENU)", &g_mod_state.menu_button, kMenuBtns, 4, contentW);
             if (g_fontSmall) {
-                ImGui::PushFont(g_fontSmall, 15.0f);
-                ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Any bound button (Y/MENU/X/B) reopens the menu.");
+                ImGui::PushFont(g_fontSmall, kUiSmallPx);
+                ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Menu toggle: LEFT Y only. Enemies RED · teammates CYAN · crosshair = muzzle hit point");
                 ImGui::PopFont();
             }
         }
     } else if (tab == 1) {
         // ---------------- AIMBOT ----------------
         min_toggle("aim", "AIMBOT", &g_mod_state.aimbot, contentW);
+        min_toggle("wallbang", "SILENT AIM (SHOOT THROUGH WALLS)", &g_mod_state.silent_wallbang, contentW);
         {
             static const char* kModes[2] = { "CROSSHAIR", "NEAREST" };
             min_segment("aimmode", "PRIORITY", &g_mod_state.aim_mode, kModes, 2, contentW);
@@ -696,7 +704,7 @@ static void draw_ui(float width, float height) {
         min_slider("range", "MAX RANGE", &g_mod_state.aim_range, 5.0f, 150.0f, "%.0f m", contentW);
         min_slider("smooth", "MUZZLE SMOOTH", &g_mod_state.aim_smooth, 1.0f, 10.0f, "%.1fx", contentW);
         if (g_fontSmall) {
-            ImGui::PushFont(g_fontSmall, 15.0f);
+            ImGui::PushFont(g_fontSmall, kUiSmallPx);
             if (g_bridge_frame.aim_active)
                 ImGui::TextColored(ImVec4(0.45f, 0.88f, 0.62f, 1.0f), "LOCK: %s  %.1f°", g_bridge_frame.aim_name, g_bridge_frame.aim_angle);
             else
@@ -722,7 +730,7 @@ static void draw_ui(float width, float height) {
                      (nitems > 0 && g_mod_state.spawn_item >= 0 && g_mod_state.spawn_item < nitems)
                          ? g_bridge_frame.item_names[g_mod_state.spawn_item] : "none");
             if (g_fontSmall) {
-                ImGui::PushFont(g_fontSmall, 20.0f);
+                ImGui::PushFont(g_fontSmall, kUiLabelPx);
                 ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "%s", cur);
                 ImGui::PopFont();
             }
@@ -757,7 +765,7 @@ static void draw_ui(float width, float height) {
         ImGui::SameLine(0.0f, 8.0f);
         if (min_button("RESET SELECTION", bw, 38.0f)) g_mod_state.spawn_item = 0;
         if (g_fontSmall) {
-            ImGui::PushFont(g_fontSmall, 15.0f);
+            ImGui::PushFont(g_fontSmall, kUiSmallPx);
             if (g_bridge_frame.spawn_has_hit)
                 ImGui::Text("POINTER: %.1fm on surface", g_bridge_frame.spawn_distance);
             else
@@ -779,6 +787,7 @@ static void draw_ui(float width, float height) {
         if (min_button("RAGE MODE", pw, 36.0f, MB_PURPLE)) {
             apply_max_gun_preset();
             g_mod_state.aimbot = true;
+            g_mod_state.silent_wallbang = true;
             g_mod_state.auto_shoot = true;
             g_mod_state.aim_trigger_only = false;
             g_mod_state.aim_smooth = 1.0f;
@@ -793,7 +802,7 @@ static void draw_ui(float width, float height) {
             g_mod_state.rapid_fire = false; g_mod_state.rapid_delay = 0.035f;
             g_mod_state.infinite_ammo = false; g_mod_state.damage_mult = 1.0f;
             g_mod_state.gun_push_mult = 1.0f; g_mod_state.gun_range_mult = 1.0f; g_mod_state.extra_pellets = 0;
-            g_mod_state.aimbot = false; g_mod_state.auto_shoot = false;
+            g_mod_state.aimbot = false; g_mod_state.silent_wallbang = false; g_mod_state.auto_shoot = false;
             g_mod_state.auto_heal = false; g_mod_state.auto_aura = false;
             g_mod_state.chaos_jumpscare = g_mod_state.chaos_smite = g_mod_state.chaos_fry = false;
             g_mod_state.chaos_gift = g_mod_state.chaos_blast = g_mod_state.chaos_damage = false;
@@ -847,7 +856,7 @@ static void draw_ui(float width, float height) {
                      g_bridge_frame.local_health, g_bridge_frame.local_team);
             if (group_header("g_player", "PLAYER", sum, false)) {
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
                         "GOD MODE ACTIVE: damage, blades, explosions, bleed, fall & vehicle kills blocked.");
                     ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, 1.0f),
@@ -862,7 +871,7 @@ static void draw_ui(float width, float height) {
                 min_slider("loudg", "2.9 LOUDNESS GAME VOLUME", &g_mod_state.loudness_game, 0.0f, 100.0f, "%.0f%%", cw);
                 min_slider("loudm", "2.9 LOUDNESS EXTRA MIX", &g_mod_state.loudness_mix, 0.0f, 100.0f, "%.0f%%", cw);
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "Voices ignore the In-Game Audio slider and stay at your Voice Volume.");
                     ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f), "2.9 Loudness applies to the new AudioSource manager and persists game volume.");
                     ImGui::PopFont();
@@ -888,7 +897,7 @@ static void draw_ui(float width, float height) {
                      g_bridge_frame.target_count);
             if (group_header("g_chaos", "CHAOS / REMOTE", sum, false)) {
                 if (g_bridge_frame.target_count <= 0 && g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.80f, 0.66f, 0.42f, 1.0f), "Join a room with players to use remote actions.");
                     ImGui::PopFont();
                 }
@@ -912,7 +921,7 @@ static void draw_ui(float width, float height) {
                         snprintf(ot, sizeof(ot), "TARGET: none");
                     }
                     if (g_fontSmall) {
-                        ImGui::PushFont(g_fontSmall, 16.0f);
+                        ImGui::PushFont(g_fontSmall, kUiSmallPx);
                         ImGui::TextColored(ImVec4(0.55f, 0.78f, 1.0f, 1.0f), "%s", ot);
                         ImGui::PopFont();
                     }
@@ -952,7 +961,7 @@ static void draw_ui(float width, float height) {
             if (group_header("g_room", "PRIVATE ROOM", sum, false)) {
                 static char codeInput[12] = {};
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 16.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.55f, 0.78f, 1.0f, 1.0f), "ROOM: %s   CODE: %s",
                                        g_bridge_frame.room_inroom ? (g_bridge_frame.room_public ? "PUBLIC" : "PRIVATE") : "NOT IN ROOM",
                                        g_bridge_frame.room_code[0] ? g_bridge_frame.room_code : "-");
@@ -1012,7 +1021,7 @@ static void draw_ui(float width, float height) {
                 if (min_button("LEAVE ROOM", bw, 34.0f, MB_RED)) g_mod_state.req_leave_room = 1;
                 min_toggle("newacct", "NEW ACCOUNT EVERY REJOIN (NEW NAME + EOS ID)", &g_mod_state.new_account_rejoin, cw);
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f),
                         "Fresh name every rejoin; fresh EOS ID only when you have no in-game badge (badges stay intact).");
                     ImGui::PopFont();
@@ -1037,7 +1046,7 @@ static void draw_ui(float width, float height) {
             snprintf(sum, sizeof(sum), "real %s · local spoof %s", kSpoofNames[realIdx], kSpoofNames[cur]);
             if (group_header("g_badge", "BADGE / RANK (2.9)", sum, false)) {
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.80f, 0.66f, 0.42f, 1.0f),
                         "LOCAL CLIENT ONLY: patches your own rank/badge display + staff checks.");
                     ImGui::TextColored(ImVec4(0.80f, 0.66f, 0.42f, 1.0f),
@@ -1060,7 +1069,7 @@ static void draw_ui(float width, float height) {
                 ImGui::SameLine(0.0f, 6.0f);
                 if (min_button("HEADMOD", qw, 32.0f, MB_PURPLE)) g_mod_state.badge_spoof = 9;
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.55f, 0.78f, 1.0f, 1.0f), "SELECTED: %s", kSpoofNames[spoof_idx(g_mod_state.badge_spoof)]);
                     ImGui::PopFont();
                 }
@@ -1074,7 +1083,7 @@ static void draw_ui(float width, float height) {
                      g_mod_state.pn_max_crew, g_mod_state.pn_stranger_time);
             if (group_header("g_29tune", "2.9 ROOM / CREW TUNING", sum, false)) {
                 if (g_fontSmall) {
-                    ImGui::PushFont(g_fontSmall, 15.0f);
+                    ImGui::PushFont(g_fontSmall, kUiSmallPx);
                     ImGui::TextColored(ImVec4(0.55f, 0.62f, 0.72f, 1.0f),
                         "Live 2.9 fields: RoomManager smallRoom/tinyRoom/gather*, PlayerNetwork maxCrew/strangerTime.");
                     ImGui::PopFont();
@@ -1121,7 +1130,7 @@ static void draw_ui(float width, float height) {
 
         // Always-visible slim status footer: last action + local state.
         if (g_fontSmall) {
-            ImGui::PushFont(g_fontSmall, 15.0f);
+            ImGui::PushFont(g_fontSmall, kUiSmallPx);
             ImGui::Dummy(ImVec2(1.0f, 2.0f));
             ImGui::TextColored(ImVec4(0.63f, 0.84f, 1.0f, 1.0f), "%s", g_bridge_frame.last_action);
             ImGui::TextColored(ImVec4(0.50f, 0.57f, 0.67f, 1.0f), "HP %.0f  TEAM %d  K/D %d/%d  PLAYERS %d  ITEMS %d",
@@ -1133,9 +1142,9 @@ static void draw_ui(float width, float height) {
     }
 
     ImGui::Dummy(ImVec2(1.0f, 2.0f));
-    if (min_button("CLOSE MENU", contentW, 38.0f)) {
+    if (min_button("CLOSE MENU", contentW, 30.0f)) {
         g_mod_state.panel_minimized = true;
-        warrr_log("menu: closed from UI (left Menu button reopens)");
+        warrr_log("menu: closed from UI (left Y reopens)");
     }
     const ImVec2 ws = ImGui::GetWindowSize();
     ImGui::End();
@@ -1564,8 +1573,8 @@ void warrr_render_frame(XrTime predictedDisplayTime) {
     }
 
     // Pointer + input events (must be fed before NewFrame). Mouse coords are
-    // relative to the atlas; the menu lives in cell 0 at (0,0), so pointer pixel
-    // coordinates in the 720x900 cell are used directly.
+    // relative to the atlas; the menu lives in cell 0 at (0,0), and its pixel
+    // coords are used directly (actual height follows the panel content).
 
     static bool wasHit = false;
     static bool dragLatched = false;

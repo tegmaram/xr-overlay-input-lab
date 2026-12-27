@@ -18,7 +18,7 @@ CXXFLAGS := -std=c++17 -O2 -fPIC -fvisibility=hidden -Wall -Wextra -Wno-unused-p
 LDFLAGS  := -shared -Wl,-z,max-page-size=16384 -Wl,-soname,libwarrr_layer.so \
             -static-libstdc++ -lvulkan -llog -ldl
 
-SRCS := warrr_layer.cpp warrr_render.cpp warrr_log.cpp warrr_il2cpp.cpp
+SRCS := warrr_layer.cpp warrr_render.cpp warrr_log.cpp warrr_il2cpp.cpp warrr_cleanup.cpp
 OBJS := $(SRCS:%.cpp=$(BUILD_DIR)/obj/%.o)
 IMGUI_SRCS := $(IMGUI_DIR)/imgui.cpp $(IMGUI_DIR)/imgui_draw.cpp $(IMGUI_DIR)/imgui_tables.cpp \
               $(IMGUI_DIR)/imgui_widgets.cpp $(IMGUI_DIR)/backends/imgui_impl_vulkan.cpp

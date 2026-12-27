@@ -7,6 +7,9 @@
 #include <android/log.h>
 #include <dlfcn.h>
 #include <link.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -308,6 +311,7 @@ struct Ctx {
     void* m_armory_make_personal = nullptr;
     void* m_armory_get_gun = nullptr;
     void* m_wn_gun_release = nullptr; // WarNet.$REJyab(Gun): packet 14 (free world gun)
+    void* m_wn_hit = nullptr;         // WarNet.$afpCtN(Vector3,Vector3,float,float): hitscan
     void* m_mimic_spawn = nullptr;
     void* m_rockets_spawn = nullptr;
     void* m_god_toggle = nullptr;
@@ -1160,6 +1164,7 @@ bool init_bridge() {
     ctx.m_armory_make_personal = fm(ctx.cls_armory, "$dBpzRO", 3);
     ctx.m_armory_get_gun = fm(ctx.cls_armory, "$VXelVV", 1);
     ctx.m_wn_gun_release = fm(ctx.cls_warnet, "$REJyab", 1);
+    ctx.m_wn_hit = fm(ctx.cls_warnet, "$afpCtN", 4);
     ctx.m_mimic_spawn = fm(ctx.cls_mimic, "$xKACdm", 0);
     ctx.m_rockets_spawn = fm(ctx.cls_rockets, "$UfIIvY", 5);
     ctx.m_god_toggle = fm(ctx.cls_god, "$pmssVU", 0);
@@ -1369,6 +1374,71 @@ void collect_targets() {
         t.distance = sqrtf(dx*dx + dy*dy + dz*dz);
     });
     f.player_count_online = f.target_count;
+}
+
+// ---------------------------------------------------------------------------
+// Silent aim (wallbang): bypass the world Physics.Raycast at the start of
+// WarNet.$afpCtN so its hit test runs against the full gun range instead of
+// stopping at walls.  The no-hit path is the game's own "shot at open sky"
+// path (collider null, distance = weapon range), so it is safe to enter it.
+// Toggleable at runtime from the menu on the Unity main thread.
+// ---------------------------------------------------------------------------
+bool g_wallbang_on = false;
+bool g_wallbang_check_failed = false;
+uintptr_t g_wallbang_addr = 0;
+uint32_t g_wallbang_orig = 0;
+
+bool patch_code_word(uintptr_t addr, uint32_t word) {
+    long ps = sysconf(_SC_PAGESIZE);
+    if (ps <= 0) return false;
+    const uintptr_t page = addr & ~(uintptr_t)(ps - 1);
+    const size_t len = (size_t)(addr - page) + sizeof(uint32_t);
+    bool rwx = mprotect((void*)page, len, PROT_READ | PROT_WRITE | PROT_EXEC) == 0;
+    if (!rwx && mprotect((void*)page, len, PROT_READ | PROT_WRITE) != 0) return false;
+    *(volatile uint32_t*)addr = word;
+    __builtin___clear_cache((char*)addr, (char*)(addr + sizeof(uint32_t)));
+    if (mprotect((void*)page, len, PROT_READ | PROT_EXEC) != 0) return false;
+    return true;
+}
+
+void update_silent_wallbang() {
+    const bool want = g_mod_state.silent_wallbang != 0;
+    if (want == g_wallbang_on) return;
+    if (!ctx.m_wn_hit) {
+        if (!g_wallbang_check_failed) {
+            g_wallbang_check_failed = true;
+            login("wallbang: WarNet.$afpCtN method unresolved");
+        }
+        return;
+    }
+    if (!g_wallbang_addr) {
+        void** h = (void**)ctx.m_wn_hit;
+        void* fn = h[0] ? h[0] : h[1];
+        if (!fn) return;
+        // Offset of the Physics.Raycast call from the start of WarNet.$afpCtN
+        // (0x19ddde4 - 0x19ddc28 in THE WARRR 2.9 libil2cpp.so).
+        const uintptr_t site = (uintptr_t)fn + (uintptr_t)(0x19ddde4u - 0x19ddc28u);
+        const uint32_t orig = *(volatile uint32_t*)site;
+        const uint32_t kOrigRaycastBl = 0x9477a9cfu; // bl 0x37c8520 (Physics.Raycast)
+        if (orig != kOrigRaycastBl) {
+            g_wallbang_check_failed = true;
+            login("wallbang: unexpected instruction 0x%08x at %p (game code changed?)",
+                  (unsigned)orig, (void*)site);
+            return;
+        }
+        g_wallbang_addr = site;
+        g_wallbang_orig = orig;
+    }
+    const uint32_t word = want ? 0x52800000u /* mov w0, #0 */ : g_wallbang_orig;
+    if (!patch_code_word(g_wallbang_addr, word)) {
+        if (!g_wallbang_check_failed) {
+            g_wallbang_check_failed = true;
+            login("wallbang: mprotect/patch failed at %p errno=%d", (void*)g_wallbang_addr, errno);
+        }
+        return;
+    }
+    g_wallbang_on = want;
+    login("wallbang/silent aim: %s (raycast site=%p)", want ? "ON" : "OFF", (void*)g_wallbang_addr);
 }
 
 void update_aimbot() {
@@ -2901,6 +2971,7 @@ void bridge_tick_main() {
     update_local();
     collect_targets();
     refresh_catalog();
+    update_silent_wallbang();
     update_aimbot();
     update_gun_ray();
     update_spawner();

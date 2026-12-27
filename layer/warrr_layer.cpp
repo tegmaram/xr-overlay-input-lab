@@ -63,10 +63,7 @@ static uint32_t build_our_bindings(XrActionSuggestedBinding* out, uint32_t max) 
         {a.rightAimPose, "/user/hand/right/input/aim/pose"},
         {a.rightTrigger, "/user/hand/right/input/trigger/value"},
         {a.rightThumbstick, "/user/hand/right/input/thumbstick"},
-        {a.leftMenuClick, "/user/hand/left/input/menu/click"},
         {a.leftYClick, "/user/hand/left/input/y/click"},
-        {a.leftXClick, "/user/hand/left/input/x/click"},
-        {a.rightBClick, "/user/hand/right/input/b/click"},
         {a.rightAClick, "/user/hand/right/input/a/click"},
     };
     uint32_t n = 0;
@@ -120,10 +117,7 @@ void warrr_actions_create() {
     err |= (int)makeAction(&a.rightAimPose, "right_aim_pose", "Right Aim Pose", XR_ACTION_TYPE_POSE_INPUT, 1, &right);
     err |= (int)makeAction(&a.rightTrigger, "right_trigger", "Right Trigger", XR_ACTION_TYPE_FLOAT_INPUT, 1, &right);
     err |= (int)makeAction(&a.rightThumbstick, "right_thumbstick", "Right Thumbstick", XR_ACTION_TYPE_VECTOR2F_INPUT, 1, &right);
-    err |= (int)makeAction(&a.leftMenuClick, "left_menu_click", "Left Menu", XR_ACTION_TYPE_BOOLEAN_INPUT, 1, &left);
     err |= (int)makeAction(&a.leftYClick, "left_y_click", "Left Y", XR_ACTION_TYPE_BOOLEAN_INPUT, 1, &left);
-    err |= (int)makeAction(&a.leftXClick, "left_x_click", "Left X", XR_ACTION_TYPE_BOOLEAN_INPUT, 1, &left);
-    err |= (int)makeAction(&a.rightBClick, "right_b_click", "Right B", XR_ACTION_TYPE_BOOLEAN_INPUT, 1, &right);
     err |= (int)makeAction(&a.rightAClick, "right_a_click", "Right A", XR_ACTION_TYPE_BOOLEAN_INPUT, 1, &right);
     if (err != 0) {
         warrr_log("createAction failed: %d", err);
@@ -186,10 +180,7 @@ void warrr_actions_destroy() {
     a.syncLogged = false;
     a.syncCount = 0;
     for (int i = 0; i < WarrrActions::kMaxProfiles; i++) a.profileSuggested[i] = false;
-    a.menuDown = false;
     a.yDown = false;
-    a.xDown = false;
-    a.bDown = false;
     a.aDown = false;
 }
 
@@ -205,31 +196,14 @@ void warrr_poll_menu_toggle(XrTime predictedDisplayTime) {
         if (XR_FAILED(g_state.getActionStateBoolean(g_state.session, &gi, &st))) return false;
         return st.isActive && st.currentState;
     };
-    const bool m = poll(a.leftMenuClick);
+    // Menu toggle is left Y ONLY; no other controller button is bound to it.
     const bool y = poll(a.leftYClick);
-    const bool x = poll(a.leftXClick);
-    const bool b = poll(a.rightBClick);
-    const bool eMenu = m && !a.menuDown;
-    const bool eY = y && !a.yDown;
-    const bool eX = x && !a.xDown;
-    const bool eB = b && !a.bDown;
-    const bool anyEdge = eMenu || eY || eX || eB;
-    const int sel = std::max(0, std::min(3, g_mod_state.menu_button));
-    const bool selEdge = sel == 0 ? eY : (sel == 1 ? eMenu : (sel == 2 ? eX : eB));
-    static const char* kNames[4] = { "Y", "MENU", "X", "B" };
-    if (g_mod_state.panel_minimized) {
-        // While closed, ANY bound button reopens the panel so rebinding can
-        // never lock the user out.
-        if (anyEdge) {
-            g_mod_state.panel_minimized = false;
-            warrr_log("menu opened via %s (selected=%s)", eY ? "Y" : (eMenu ? "MENU" : (eX ? "X" : "B")), kNames[sel]);
-        }
-    } else if (selEdge) {
-        // While open, only the selected menu button closes it.
-        g_mod_state.panel_minimized = true;
-        warrr_log("menu closed via selected button %s", kNames[sel]);
+    const bool edge = y && !a.yDown;
+    if (edge) {
+        g_mod_state.panel_minimized = !g_mod_state.panel_minimized;
+        warrr_log("menu %s via left Y", g_mod_state.panel_minimized ? "closed" : "opened");
     }
-    a.menuDown = m; a.yDown = y; a.xDown = x; a.bDown = b;
+    a.yDown = y;
 }
 
 void warrr_poll_buttons() {
@@ -846,6 +820,10 @@ WARRR_EXPORT XrResult XRAPI_CALL xrCreateApiLayerInstance(const XrInstanceCreate
     if (!layerInfo || !layerInfo->nextInfo || !instance) return XR_ERROR_INITIALIZATION_FAILED;
     XrApiLayerNextInfo* nextInfo = layerInfo->nextInfo;
     if (!nextInfo->nextCreateApiLayerInstance) return XR_ERROR_INITIALIZATION_FAILED;
+
+    // Runs inside the game process with the game UID, before the XR session is
+    // created: wipe data left by an older APK once per APK replacement.
+    warrr_self_cleanup_once();
 
     g_state.nextGipa = nextInfo->nextGetInstanceProcAddr;
 

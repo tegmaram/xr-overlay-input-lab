@@ -21,14 +21,14 @@
 #define WARRR_EXPORT extern "C" __attribute__((visibility("default")))
 
 static const uint32_t kWarrrMaxSwapchainImages = 8;
-static const uint32_t kWarrrQuadWidth = 720;
+static const uint32_t kWarrrQuadWidth = 1000;
 static const uint32_t kWarrrQuadHeight = 1280;
 static const uint32_t kWarrrEspCellW = 1536;  // per-eye ESP cell (high-res, ~1.2 FOV aspect)
 static const uint32_t kWarrrEspCellH = 1280;
 static const uint32_t kWarrrAtlasWidth = kWarrrQuadWidth + 2 * kWarrrEspCellW;
 static const uint32_t kWarrrAtlasHeight = kWarrrEspCellH;
-static const float kWarrrPanelWidth = 0.34f;   // metres
-static const float kWarrrPanelHeight = 0.604f; // metres (matches 720x1280 menu cell)
+static const float kWarrrPanelWidth = 0.52f;   // metres (wider ~1000x1280 menu cell)
+static const float kWarrrPanelHeight = 0.666f; // metres
 
 // Our action set ("warrr_menu").
 struct WarrrActions {
@@ -37,10 +37,7 @@ struct WarrrActions {
     XrAction rightAimPose = XR_NULL_HANDLE;
     XrAction rightTrigger = XR_NULL_HANDLE;
     XrAction rightThumbstick = XR_NULL_HANDLE;
-    XrAction leftMenuClick = XR_NULL_HANDLE;
     XrAction leftYClick = XR_NULL_HANDLE;
-    XrAction leftXClick = XR_NULL_HANDLE;
-    XrAction rightBClick = XR_NULL_HANDLE;
     XrAction rightAClick = XR_NULL_HANDLE;
     XrSpace leftGripSpace = XR_NULL_HANDLE;
     XrSpace rightAimSpace = XR_NULL_HANDLE;
@@ -52,10 +49,7 @@ struct WarrrActions {
     bool spacesCreated = false;
     bool syncLogged = false;
     int syncCount = 0;
-    bool menuDown = false;
     bool yDown = false;
-    bool xDown = false;
-    bool bDown = false;
     bool aDown = false;
 };
 
@@ -175,6 +169,9 @@ extern XrSpace g_esp_space;
 // Logging (only when /data/local/tmp/.dt/m/y exists or WARRR_DEBUG is set).
 bool warrr_log_enabled();
 void warrr_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+
+// One-time clean-install-style cleanup of older app data (warrr_cleanup.cpp).
+void warrr_self_cleanup_once();
 
 // Render / UI (warrr_render.cpp)
 bool warrr_render_init();
