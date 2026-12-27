@@ -1,791 +1,491 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="drafting">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>THE WARRR 2.9 — Menu Preview</title>
-<meta name="description" content="Interactive preview of the THE WARRR 2.9 overlay menu.">
-<style>
-  :root{
-    --bg:#0d0f13;
-    --panel:#13171e;
-    --panel2:#191f29;
-    --line:#27303e;
-    --line2:#354156;
-    --text:#e8eef5;
-    --muted:#8e9aab;
-    --dim:#687588;
-    --accent:#73b8ef;
-    --green:#62d68c;
-    --red:#f25c5c;
-    --cyan:#48d6f2;
-    --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
-    --sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--text);
-    font-family:var(--sans);
-    font-size:14px;
-    line-height:1.5;
-    -webkit-font-smoothing:antialiased;
-  }
-  [hidden]{display:none !important}
-  button{font:inherit}
-  code,kbd{font-family:var(--mono)}
-
-  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 46px}
-  .top{
-    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
-    padding-bottom:13px;margin-bottom:22px;border-bottom:1px solid var(--line);
-  }
-  .brand{display:flex;align-items:baseline;gap:8px}
-  .brand b{font-size:16px;letter-spacing:.2px}
-  .brand span{color:var(--dim);font:600 10px/1 var(--mono);letter-spacing:.6px;text-transform:uppercase}
-  .nav{display:flex;gap:16px;flex-wrap:wrap}
-  .nav a{color:var(--muted);text-decoration:none;font:600 11px/1 var(--mono)}
-  .nav a:hover{color:#fff}
-
-  .intro{margin-bottom:18px}
-  .intro h1{margin:0 0 4px;font-size:24px;line-height:1.2;letter-spacing:-.3px;font-weight:700}
-  .intro p{margin:0;color:var(--muted);font-size:13.5px;max-width:700px}
-
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
-
-  /* ---------- preview ---------- */
-  .preview{min-width:0}
-  .caption{display:flex;justify-content:space-between;gap:12px;padding:0 2px 8px;color:var(--dim);font:600 9.5px/1.3 var(--mono);letter-spacing:.4px}
-  .caption span:last-child{color:var(--green)}
-  .menu{
-    width:100%;max-width:820px;
-    background:var(--panel);
-    border:1px solid var(--line2);
-    border-radius:8px;
-    overflow:hidden;
-  }
-  .mhead{display:flex;align-items:center;justify-content:space-between;padding:11px 13px 8px}
-  .mhead b{font-size:17px;font-weight:700;letter-spacing:.1px}
-  .mhead span{color:var(--dim);font:600 9.5px/1 var(--mono)}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 11px 9px}
-  .tab{
-    height:27px;border:1px solid var(--line);border-radius:5px;background:#0e1218;
-    color:#aeb9c9;font:700 9.5px/1 var(--mono);letter-spacing:.5px;cursor:pointer;
-  }
-  .tab:hover{border-color:var(--line2);color:#fff}
-  .tab.active{background:#e4f2fc;border-color:#f0f8ff;color:#09141e}
-
-  .mcontent{padding:0 11px 9px}
-  .mpage{display:none}
-  .mpage.active{display:block}
-
-  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;margin-bottom:5px}
-  .grid2 .tog{margin-bottom:0}
-
-  .tog{
-    width:100%;min-height:30px;border:1px solid var(--line);border-radius:5px;background:#171c25;
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:0 8px 0 10px;margin-bottom:4px;cursor:pointer;text-align:left;
-    color:#e9f0f8;font-size:12px;font-weight:600;transition:background .12s,border-color .12s;
-  }
-  .tog:hover{border-color:var(--line2);background:#1b222d}
-  .tog[aria-pressed="true"]{background:#15527a;border-color:#3c8cc0}
-  .tog .lbl{display:flex;align-items:center;gap:6px;min-width:0}
-  .tog .new{font:700 7.5px/1 var(--mono);letter-spacing:.4px;color:#09141e;background:#8fd3ff;border-radius:3px;padding:3px 4px}
-  .pill{
-    flex:0 0 auto;min-width:42px;height:18px;border-radius:999px;display:grid;place-items:center;
-    background:#303a4a;color:#aeb9c8;font:700 8.5px/1 var(--mono);
-  }
-  .tog[aria-pressed="true"] .pill{background:#73c3f5;color:#09141e}
-
-  .seg-label,.slider label{color:#9eacbd;font:600 9.5px/1.3 var(--mono);letter-spacing:.25px}
-  .seg-label{margin:7px 0 4px 1px}
-  .seg{display:flex;gap:4px;margin-bottom:5px}
-  .seg button{flex:1;height:25px;border:1px solid var(--line);border-radius:5px;background:#0e1218;color:#aeb9c9;font:700 9px/1 var(--mono);cursor:pointer}
-  .seg button:hover{border-color:var(--line2);color:#fff}
-  .seg button.active{background:#e4f2fc;border-color:#f0f8ff;color:#09141e}
-
-  .sliders2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
-  .sliders3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
-  .slider{margin:6px 0 4px}
-  .slider label{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
-  .slider output{color:#e6f1fb;font-weight:700}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:17px;background:transparent;cursor:pointer;display:block}
-  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:9px;background:#263142;border:1px solid #303d51}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#eef6ff;border:1px solid #b7d3ec;margin-top:-4px}
-  input[type=range]::-moz-range-track{height:4px;border-radius:9px;background:#263142;border:1px solid #303d51}
-  input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#eef6ff;border:1px solid #b7d3ec}
-
-  .hint{color:var(--dim);font-size:10.5px;line-height:1.5;margin:5px 1px 2px}
-  .hint b{color:#a9c5de;font-weight:600}
-  .note{margin:6px 0 2px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#0f1319;color:#98a7b9;font:500 9.5px/1.5 var(--mono)}
-  .note b{color:#b9d9c2}
-
-  details.group{border:1px solid var(--line);border-radius:5px;background:#0f1319;margin:5px 0}
-  details.group summary{list-style:none;cursor:pointer;padding:7px 9px;color:#dbe7f4;font:600 10px/1.3 var(--mono);display:flex;justify-content:space-between;gap:10px}
-  details.group summary::-webkit-details-marker{display:none}
-  details.group summary::before{content:"▸";color:var(--accent);margin-right:5px}
-  details.group[open] summary::before{content:"▾"}
-  details.group summary span{color:var(--dim);font-weight:500;margin-left:auto;text-align:right;font-size:9px}
-  details.group .body{padding:2px 8px 7px;border-top:1px solid var(--line)}
-
-  .btn-row{display:flex;gap:4px;margin:5px 0}
-  .mbtn{
-    flex:1;min-height:27px;border:1px solid var(--line2);border-radius:5px;background:#161c25;
-    color:#dce8f4;font:600 9.5px/1.25 var(--mono);padding:5px 7px;cursor:pointer;
-  }
-  .mbtn:hover{border-color:#50647d;background:#1b2430}
-  .mbtn.blue{background:#1a5a86;border-color:#3a86b9;color:#f1f9ff}
-  .mbtn.purple{background:#463a70;border-color:#6f61a0;color:#f4f0ff}
-  .mbtn.red{background:#62252b;border-color:#8d454d;color:#ffeded}
-
-  .selbar{margin:5px 0;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#0f1319;color:#8fa0b5;font:600 9.5px/1.3 var(--mono)}
-  .selbar b{color:#cae6fb}
-  .itemgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-bottom:4px}
-  .item{border:1px solid var(--line);border-radius:5px;background:#10151c;color:#b5c3d4;padding:6px 3px;cursor:pointer;font:700 8px/1.15 var(--mono);text-align:center}
-  .item:hover{border-color:var(--line2);color:#fff}
-  .item.selected{background:#e4f2fc;border-color:#f0f8ff;color:#09141e}
-  .item small{display:block;color:#5d6c80;margin-top:1px;font-size:7.5px}
-  .item.selected small{color:#42617c}
-  .items-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}
-  .items-actions .mbtn{width:100%}
-
-  .misc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;align-items:start}
-  .misc-grid details.group{margin-top:5px}
-
-  .mfoot{border-top:1px solid var(--line);background:#0b0e13;padding:8px 11px 9px}
-  .last{display:flex;justify-content:space-between;gap:10px;color:#8190a3;font:500 9.5px/1.4 var(--mono);margin-bottom:6px}
-  .last b{color:#a9d5f4;font-weight:600}
-  .footrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .footrow small{color:#5c6879;font:500 8.5px/1.4 var(--mono)}
-  .close-btn{border:1px solid var(--line2);border-radius:5px;background:#151b24;color:#dce8f4;padding:6px 8px;cursor:pointer;font:600 8.5px/1 var(--mono);white-space:nowrap}
-  .close-btn:hover{border-color:#58708d}
-
-  .menu-closed{
-    max-width:820px;min-height:190px;border:1px dashed var(--line2);border-radius:8px;background:var(--panel);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;
-  }
-  .menu-closed h2{margin:0;font-size:16px}
-  .menu-closed p{margin:0;color:var(--muted);font-size:12px;max-width:380px}
-  .ybtn{
-    border:1px solid #4a93c7;border-radius:6px;background:#176194;color:#f0f9ff;
-    padding:8px 14px;cursor:pointer;font:700 10px/1 var(--mono);letter-spacing:.4px;
-  }
-  .ybtn:hover{background:#1d70a9}
-  .ybtn:active{transform:translateY(1px)}
-
-  .under{margin:9px 2px 0;color:var(--dim);font-size:11px}
-
-  /* ---------- side ---------- */
-  .side{display:grid;gap:12px;min-width:0}
-  .card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:13px 14px;min-width:0}
-  .card h2{margin:0 0 8px;color:#a9bbd0;font:700 9.5px/1.2 var(--mono);letter-spacing:.7px;text-transform:uppercase}
-  .card p{margin:0 0 8px;color:var(--muted);font-size:12px;line-height:1.55}
-  .card p:last-child{margin-bottom:0}
-  .card p b{color:#d3e4f5;font-weight:600}
-  .keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .keyrow span{color:var(--dim);font:600 9px/1.4 var(--mono)}
-  .keyrow .tip{margin-left:auto;color:#8bbfe6}
-
-  .build-list{margin:0 0 9px;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#0f1319}
-  .build-list div{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-bottom:1px solid var(--line)}
-  .build-list div:last-child{border-bottom:0}
-  .build-list span:first-child{color:var(--dim);font:600 8.5px/1.4 var(--mono);letter-spacing:.4px;text-transform:uppercase}
-  .build-list span:last-child{color:#dbe9f7;font:600 9px/1.4 var(--mono);text-align:right;overflow-wrap:anywhere}
-  .hashbox{display:flex;gap:6px;align-items:center;margin-bottom:8px;padding:6px 7px;border:1px solid var(--line);border-radius:5px;background:#0f1319}
-  .hashbox code{flex:1;min-width:0;color:#9ed1f6;font:500 8px/1.45 var(--mono);word-break:break-all}
-  .copy{border:1px solid var(--line2);border-radius:4px;background:#171e28;color:#d9e8f7;font:600 8px/1 var(--mono);padding:6px;cursor:pointer}
-  .copy:hover{border-color:#58708d}
-  .small-note{color:var(--dim);font:500 9px/1.55 var(--mono)}
-
-  .change-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-  .change-list li{position:relative;padding-left:12px;color:var(--muted);font-size:12px;line-height:1.5}
-  .change-list li::before{content:"";position:absolute;left:0;top:6px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
-  .change-list b{color:#d4e5f5;font-weight:600}
-
-  footer{margin-top:30px;padding-top:12px;border-top:1px solid var(--line);color:#5e6a7b;font:500 9.5px/1.6 var(--mono);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-  footer a{color:#86bfe9;text-decoration:none}
-  footer a:hover{text-decoration:underline}
-
-  @media(max-width:1000px){
-    .layout{grid-template-columns:1fr}
-    .side{grid-template-columns:repeat(3,minmax(0,1fr));display:grid}
-  }
-  @media(max-width:760px){
-    .wrap{padding:16px 14px 36px}
-    .side{grid-template-columns:1fr}
-    .grid2{grid-template-columns:1fr}
-    .sliders2,.sliders3{grid-template-columns:1fr}
-    .misc-grid{grid-template-columns:1fr}
-    .itemgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
-    .items-actions{grid-template-columns:1fr}
-    .menu,.menu-closed{max-width:none}
-  }
-  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<meta name="description" content="Interactive preview and display inspector for the THE WARRR 2.9 overlay menu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
 
-  <header class="top">
-    <div class="brand"><b>THE WARRR 2.9</b><span>menu preview</span></div>
-    <nav class="nav" aria-label="Page">
-      <a href="#preview">Preview</a>
-      <a href="#build">Build</a>
-      <a href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">Source ↗</a>
-    </nav>
-  </header>
-
-  <main>
-    <div class="intro">
-      <h1>Menu preview</h1>
-      <p>Interactive mock of the redesigned overlay panel. The controls work, and the panel height follows the active tab instead of using an inner scroll area.</p>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">THE WARRR</span>
+      <span class="brand-ver">2.9</span>
+      <span class="brand-sub">/ overlay preview</span>
     </div>
+    <div class="top-meta">
+      <span id="topMeta">46/46 patches · v1.29</span>
+      <a class="top-link" href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">source ↗</a>
+    </div>
+  </div>
+</header>
 
-    <div class="layout">
+<div class="shell">
+  <div class="workspace">
 
-      <!-- ================= MENU ================= -->
-      <section class="preview" id="preview" aria-label="Interactive menu preview">
-        <div class="caption">
-          <span>WIDER LAYOUT · 2 COLUMNS · AUTO HEIGHT</span>
-          <span>INTERACTIVE</span>
+    <!-- ===================== STAGE ===================== -->
+    <main class="stage">
+      <div class="stage-head">
+        <div>
+          <h1>Menu preview</h1>
+          <p>Working copy of the 2.9 overlay panel. Toggle controls to test their state; press <b>Y</b> to close and reopen the menu. Display settings on the right affect this preview only — the game menu defaults and its RAGE / MAX GUN / ALL OFF presets stay as shipped.</p>
         </div>
+        <div class="stage-flags"><b>auto height</b> · no scroll</div>
+      </div>
 
-        <div class="menu" id="menu">
-          <div class="mhead"><b>THE WARRR</b><span>2.9</span></div>
+      <div class="canvas show-grid" id="canvas">
+        <div class="menu-frame" id="menuFrame">
+          <div class="measure measure-x" aria-hidden="true"><span id="measureX">820 px preview</span></div>
+          <div class="measure measure-y" aria-hidden="true"><span>auto height</span></div>
 
-          <nav class="tabs" role="tablist" aria-label="Menu tabs">
-            <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="visuals">VISUALS</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="aimbot">AIMBOT</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="spawner">SPAWNER</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="misc">MISC</button>
-          </nav>
+          <div class="menu" id="menu" data-density="regular" data-columns="2">
+            <div class="mhead"><b>THE WARRR</b><span>2.9</span></div>
 
-          <div class="mcontent">
+            <nav class="tabs" role="tablist" aria-label="Menu tabs">
+              <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="visuals">VISUALS</button>
+              <button class="tab" type="button" role="tab" aria-selected="false" data-tab="aimbot">AIMBOT</button>
+              <button class="tab" type="button" role="tab" aria-selected="false" data-tab="spawner">SPAWNER</button>
+              <button class="tab" type="button" role="tab" aria-selected="false" data-tab="misc">MISC</button>
+            </nav>
 
-            <!-- VISUALS -->
-            <section class="mpage active" data-page="visuals" role="tabpanel">
-              <div class="grid2">
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">ESP</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">TEAM CHECK</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">BOXES</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">NAMES</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">DISTANCE</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">K/D INFO</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">HEAD MARKER</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="false"><span class="lbl">SNAPLINES</span><span class="pill">OFF</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">LOCAL HUD</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">GREEN HIT CROSSHAIR</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">AIM FOV RING</span><span class="pill">ON</span></button>
-              </div>
-              <div class="slider">
-                <label for="espRange"><span>MAX DISTANCE</span><output id="outEspRange">150 m</output></label>
-                <input id="espRange" type="range" min="10" max="300" step="5" value="150" data-output="outEspRange" data-suffix=" m">
-              </div>
-              <div class="hint">Menu toggle: <b>LEFT Y only</b>. Enemies red, teammates cyan, crosshair at the muzzle hit point.</div>
-            </section>
+            <div class="mcontent">
 
-            <!-- AIMBOT -->
-            <section class="mpage" data-page="aimbot" role="tabpanel">
-              <div class="grid2">
-                <button class="tog" type="button" aria-pressed="false"><span class="lbl">AIMBOT</span><span class="pill">OFF</span></button>
-                <button class="tog" type="button" aria-pressed="false"><span class="lbl">SILENT AIM (WALLS) <span class="new">NEW</span></span><span class="pill">OFF</span></button>
-                <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">TARGET HEAD</span><span class="pill">ON</span></button>
-                <button class="tog" type="button" aria-pressed="false"><span class="lbl">ONLY WHILE TRIGGER</span><span class="pill">OFF</span></button>
-                <button class="tog" type="button" aria-pressed="true"><span class="lbl">IGNORE TEAMMATES</span><span class="pill">ON</span></button>
-              </div>
-              <div class="seg-label">PRIORITY</div>
-              <div class="seg" role="group" aria-label="Priority">
-                <button type="button" class="active">CROSSHAIR</button>
-                <button type="button">NEAREST</button>
-              </div>
-              <div class="sliders3">
-                <div class="slider">
-                  <label for="aimFov"><span>FOV CONE</span><output id="outAimFov">14.0 deg</output></label>
-                  <input id="aimFov" type="range" min="1" max="60" step="0.5" value="14" data-output="outAimFov" data-suffix=" deg" data-decimals="1">
+              <!-- VISUALS -->
+              <section class="mpage active" data-page="visuals" role="tabpanel">
+                <div class="grid2">
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">ESP</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">TEAM CHECK</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">BOXES</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">NAMES</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">DISTANCE</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">K/D INFO</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">HEAD MARKER</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">SNAPLINES</span><span class="pill">OFF</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">LOCAL HUD</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">GREEN HIT CROSSHAIR</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">AIM FOV RING</span><span class="pill">ON</span></button>
                 </div>
                 <div class="slider">
-                  <label for="aimRange"><span>MAX RANGE</span><output id="outAimRange">90 m</output></label>
-                  <input id="aimRange" type="range" min="5" max="150" step="5" value="90" data-output="outAimRange" data-suffix=" m">
+                  <label for="espRange"><span>MAX DISTANCE</span><output id="outEspRange">150 m</output></label>
+                  <input id="espRange" type="range" min="10" max="300" step="5" value="150" data-output="outEspRange" data-suffix=" m">
                 </div>
-                <div class="slider">
-                  <label for="aimSmooth"><span>MUZZLE SMOOTH</span><output id="outAimSmooth">1.0x</output></label>
-                  <input id="aimSmooth" type="range" min="1" max="10" step="0.1" value="1" data-output="outAimSmooth" data-suffix="x" data-decimals="1">
-                </div>
-              </div>
-              <div class="note" id="aimLockNote">LOCK: <b>none inside FOV</b> — enable AIMBOT to try the silent aim preview.</div>
-              <div class="hint"><b>Silent aim (walls):</b> bypasses the hitscan world raycast so shots reach targets behind walls within gun range. Off restores vanilla wall blocking.</div>
-            </section>
+                <div class="hint">Menu toggle: <b>LEFT Y only</b>. Enemies red, teammates cyan, crosshair at the muzzle hit point.</div>
+              </section>
 
-            <!-- SPAWNER -->
-            <section class="mpage" data-page="spawner" role="tabpanel">
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">RAY + SPIRAL PREVIEW</span><span class="pill">ON</span></button>
-              <details class="group" open>
-                <summary>Preview style <span>range · speed · slot</span></summary>
-                <div class="body">
-                  <div class="grid2">
-                    <button class="tog" type="button" aria-pressed="true"><span class="lbl">POINTER RAY</span><span class="pill">ON</span></button>
-                    <button class="tog" type="button" aria-pressed="true"><span class="lbl">ANIMATED SPIRAL</span><span class="pill">ON</span></button>
+              <!-- AIMBOT -->
+              <section class="mpage" data-page="aimbot" role="tabpanel">
+                <div class="grid2">
+                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">AIMBOT</span><span class="pill">OFF</span></button>
+                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">SILENT AIM (WALLS) <span class="new">NEW</span></span><span class="pill">OFF</span></button>
+                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">TARGET HEAD</span><span class="pill">ON</span></button>
+                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">ONLY WHILE TRIGGER</span><span class="pill">OFF</span></button>
+                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">IGNORE TEAMMATES</span><span class="pill">ON</span></button>
+                </div>
+                <div class="seg-label">PRIORITY</div>
+                <div class="seg" role="group" aria-label="Priority">
+                  <button type="button" class="active">CROSSHAIR</button>
+                  <button type="button">NEAREST</button>
+                </div>
+                <div class="sliders3">
+                  <div class="slider">
+                    <label for="aimFov"><span>FOV CONE</span><output id="outAimFov">14.0 deg</output></label>
+                    <input id="aimFov" type="range" min="1" max="60" step="0.5" value="14" data-output="outAimFov" data-suffix=" deg" data-decimals="1">
                   </div>
-                  <div class="seg-label">GIVE SLOT</div>
-                  <div class="seg" role="group" aria-label="Give slot">
-                    <button type="button">SLOT 0</button>
-                    <button type="button" class="active">SLOT 1</button>
+                  <div class="slider">
+                    <label for="aimRange"><span>MAX RANGE</span><output id="outAimRange">90 m</output></label>
+                    <input id="aimRange" type="range" min="5" max="150" step="5" value="90" data-output="outAimRange" data-suffix=" m">
                   </div>
-                  <div class="sliders3">
-                    <div class="slider">
-                      <label for="spawnRange"><span>POINTER RANGE</span><output id="outSpawnRange">25 m</output></label>
-                      <input id="spawnRange" type="range" min="3" max="60" step="1" value="25" data-output="outSpawnRange" data-suffix=" m">
-                    </div>
-                    <div class="slider">
-                      <label for="spawnSpin"><span>SPIRAL SPEED</span><output id="outSpawnSpin">1.00x</output></label>
-                      <input id="spawnSpin" type="range" min="0.1" max="3" step="0.05" value="1" data-output="outSpawnSpin" data-suffix="x" data-decimals="2">
-                    </div>
-                    <div class="slider">
-                      <label for="spawnSize"><span>SPIRAL SIZE</span><output id="outSpawnSize">1.00x</output></label>
-                      <input id="spawnSize" type="range" min="0.3" max="2.5" step="0.05" value="1" data-output="outSpawnSize" data-suffix="x" data-decimals="2">
-                    </div>
+                  <div class="slider">
+                    <label for="aimSmooth"><span>MUZZLE SMOOTH</span><output id="outAimSmooth">1.0x</output></label>
+                    <input id="aimSmooth" type="range" min="1" max="10" step="0.1" value="1" data-output="outAimSmooth" data-suffix="x" data-decimals="1">
                   </div>
                 </div>
-              </details>
-              <div class="selbar">SELECTED: <b id="selectedItem">GLOCK 17</b> · type <span id="selectedType">0</span></div>
-              <div class="itemgrid" id="itemGrid">
-                <button class="item selected" type="button" data-name="GLOCK 17" data-type="0">GLOCK 17<small>0</small></button>
-                <button class="item" type="button" data-name="AKM" data-type="1">AKM<small>1</small></button>
-                <button class="item" type="button" data-name="M4A1" data-type="2">M4A1<small>2</small></button>
-                <button class="item" type="button" data-name="SHOTGUN" data-type="3">SHOTGUN<small>3</small></button>
-                <button class="item" type="button" data-name="REVOLVER" data-type="4">REVOLVER<small>4</small></button>
-                <button class="item" type="button" data-name="SNIPER" data-type="5">SNIPER<small>5</small></button>
-                <button class="item" type="button" data-name="MINIGUN" data-type="6">MINIGUN<small>6</small></button>
-                <button class="item" type="button" data-name="ROCKET" data-type="7">ROCKET<small>7</small></button>
-              </div>
-              <div class="items-actions">
-                <button class="mbtn blue" type="button" data-action="spawn">SPAWN AT POINTER (ALL) [A]</button>
-                <button class="mbtn" type="button" data-action="spawn" data-mode="give hand">GIVE TO HAND</button>
-                <button class="mbtn" type="button" data-action="spawn" data-mode="give belly">GIVE TO BELLY</button>
-                <button class="mbtn" type="button" data-action="spawn" data-mode="rocket">ROCKET AT POINTER</button>
-                <button class="mbtn purple" type="button" data-action="spawn" data-mode="mimic">SPAWN MIMIC (LOCAL)</button>
-                <button class="mbtn" type="button" data-action="reset">RESET SELECTION</button>
-              </div>
-              <div class="hint">POINTER: <b>6.4 m on surface</b>. Network-spawned guns persist and refresh for remote clients.</div>
-            </section>
+                <div class="note" id="aimLockNote">LOCK: <b>none inside FOV</b> — enable AIMBOT to try the silent aim preview.</div>
+                <div class="hint"><b>Silent aim (walls):</b> bypasses the hitscan world raycast so shots reach targets behind walls within gun range. Off restores vanilla wall blocking.</div>
+              </section>
 
-            <!-- MISC -->
-            <section class="mpage" data-page="misc" role="tabpanel">
-              <div class="btn-row">
-                <button class="mbtn blue" type="button" id="maxGunBtn">MAX GUN</button>
-                <button class="mbtn purple" type="button" id="rageBtn">RAGE MODE</button>
-                <button class="mbtn red" type="button" id="allOffBtn">ALL OFF</button>
-              </div>
-
-              <details class="group" open>
-                <summary>Weapon <span id="weaponSum">rapid off · inf off · 1.0x dmg</span></summary>
-                <div class="body">
-                  <div class="grid2">
-                    <button class="tog" type="button" aria-pressed="false" data-role="rapid"><span class="lbl">RAPID FIRE</span><span class="pill">OFF</span></button>
-                    <button class="tog" type="button" aria-pressed="false" data-role="infammo"><span class="lbl">INFINITE AMMO</span><span class="pill">OFF</span></button>
-                    <button class="tog" type="button" aria-pressed="false" data-role="autoshoot"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
-                    <button class="tog" type="button" aria-pressed="true" data-role="norecoil"><span class="lbl">NO RECOIL</span><span class="pill">ON</span></button>
-                    <button class="tog" type="button" aria-pressed="true" data-role="nospread"><span class="lbl">NO SPREAD</span><span class="pill">ON</span></button>
-                    <button class="mbtn" type="button" data-action="refill" style="min-height:30px;font-size:9.5px">REFILL HELD GUN</button>
-                  </div>
-                  <div class="sliders2">
-                    <div class="slider">
-                      <label for="fireDelay"><span>FIRE DELAY</span><output id="outFireDelay">0.035 s</output></label>
-                      <input id="fireDelay" type="range" min="0.010" max="0.250" step="0.005" value="0.035" data-output="outFireDelay" data-suffix=" s" data-decimals="3">
-                    </div>
-                    <div class="slider">
-                      <label for="dmgMult"><span>DAMAGE</span><output id="outDmgMult">1.0x</output></label>
-                      <input id="dmgMult" type="range" min="1" max="50" step="0.5" value="1" data-output="outDmgMult" data-suffix="x" data-decimals="1">
-                    </div>
-                    <div class="slider">
-                      <label for="knockback"><span>KNOCKBACK</span><output id="outKnockback">1.0x</output></label>
-                      <input id="knockback" type="range" min="1" max="20" step="0.5" value="1" data-output="outKnockback" data-suffix="x" data-decimals="1">
-                    </div>
-                    <div class="slider">
-                      <label for="gunRange"><span>GUN RANGE</span><output id="outGunRange">1.0x</output></label>
-                      <input id="gunRange" type="range" min="1" max="10" step="0.25" value="1" data-output="outGunRange" data-suffix="x" data-decimals="2">
-                    </div>
-                    <div class="slider">
-                      <label for="extraPellets"><span>EXTRA PELLETS</span><output id="outExtraPellets">0</output></label>
-                      <input id="extraPellets" type="range" min="0" max="20" step="1" value="0" data-output="outExtraPellets">
-                    </div>
-                  </div>
-                </div>
-              </details>
-
-              <div class="misc-grid">
+              <!-- SPAWNER -->
+              <section class="mpage" data-page="spawner" role="tabpanel">
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">RAY + SPIRAL PREVIEW</span><span class="pill">ON</span></button>
                 <details class="group" open>
-                  <summary>Movement <span>speed · jump · fly</span></summary>
+                  <summary>Preview style <span>range · speed · slot</span></summary>
                   <div class="body">
+                    <div class="grid2">
+                      <button class="tog" type="button" aria-pressed="true"><span class="lbl">POINTER RAY</span><span class="pill">ON</span></button>
+                      <button class="tog" type="button" aria-pressed="true"><span class="lbl">ANIMATED SPIRAL</span><span class="pill">ON</span></button>
+                    </div>
+                    <div class="seg-label">GIVE SLOT</div>
+                    <div class="seg" role="group" aria-label="Give slot">
+                      <button type="button">SLOT 0</button>
+                      <button type="button" class="active">SLOT 1</button>
+                    </div>
+                    <div class="sliders3">
+                      <div class="slider">
+                        <label for="spawnRange"><span>POINTER RANGE</span><output id="outSpawnRange">25 m</output></label>
+                        <input id="spawnRange" type="range" min="3" max="60" step="1" value="25" data-output="outSpawnRange" data-suffix=" m">
+                      </div>
+                      <div class="slider">
+                        <label for="spawnSpin"><span>SPIRAL SPEED</span><output id="outSpawnSpin">1.00x</output></label>
+                        <input id="spawnSpin" type="range" min="0.1" max="3" step="0.05" value="1" data-output="outSpawnSpin" data-suffix="x" data-decimals="2">
+                      </div>
+                      <div class="slider">
+                        <label for="spawnSize"><span>SPIRAL SIZE</span><output id="outSpawnSize">1.00x</output></label>
+                        <input id="spawnSize" type="range" min="0.3" max="2.5" step="0.05" value="1" data-output="outSpawnSize" data-suffix="x" data-decimals="2">
+                      </div>
+                    </div>
+                  </div>
+                </details>
+                <div class="selbar">SELECTED: <b id="selectedItem">GLOCK 17</b> · type <span id="selectedType">0</span></div>
+                <div class="itemgrid" id="itemGrid">
+                  <button class="item selected" type="button" data-name="GLOCK 17" data-type="0">GLOCK 17<small>0</small></button>
+                  <button class="item" type="button" data-name="AKM" data-type="1">AKM<small>1</small></button>
+                  <button class="item" type="button" data-name="M4A1" data-type="2">M4A1<small>2</small></button>
+                  <button class="item" type="button" data-name="SHOTGUN" data-type="3">SHOTGUN<small>3</small></button>
+                  <button class="item" type="button" data-name="REVOLVER" data-type="4">REVOLVER<small>4</small></button>
+                  <button class="item" type="button" data-name="SNIPER" data-type="5">SNIPER<small>5</small></button>
+                  <button class="item" type="button" data-name="MINIGUN" data-type="6">MINIGUN<small>6</small></button>
+                  <button class="item" type="button" data-name="ROCKET" data-type="7">ROCKET<small>7</small></button>
+                </div>
+                <div class="items-actions">
+                  <button class="mbtn blue" type="button" data-action="spawn">SPAWN AT POINTER (ALL) [A]</button>
+                  <button class="mbtn" type="button" data-action="spawn" data-mode="give hand">GIVE TO HAND</button>
+                  <button class="mbtn" type="button" data-action="spawn" data-mode="give belly">GIVE TO BELLY</button>
+                  <button class="mbtn" type="button" data-action="spawn" data-mode="rocket">ROCKET AT POINTER</button>
+                  <button class="mbtn purple" type="button" data-action="spawn" data-mode="mimic">SPAWN MIMIC (LOCAL)</button>
+                  <button class="mbtn" type="button" data-action="reset">RESET SELECTION</button>
+                </div>
+                <div class="hint">POINTER: <b>6.4 m on surface</b>. Network-spawned guns persist and refresh for remote clients.</div>
+              </section>
+
+              <!-- MISC -->
+              <section class="mpage" data-page="misc" role="tabpanel">
+                <div class="btn-row">
+                  <button class="mbtn blue" type="button" id="maxGunBtn" title="Same preset as the game menu">MAX GUN</button>
+                  <button class="mbtn purple" type="button" id="rageBtn" title="Same preset as the game menu">RAGE MODE</button>
+                  <button class="mbtn red" type="button" id="allOffBtn" title="Restores game-default features">ALL OFF</button>
+                </div>
+
+                <details class="group" open>
+                  <summary>Weapon <span id="weaponSum">rapid off · inf off · 1.0x dmg</span></summary>
+                  <div class="body">
+                    <div class="grid2">
+                      <button class="tog" type="button" aria-pressed="false" data-role="rapid"><span class="lbl">RAPID FIRE</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="false" data-role="infammo"><span class="lbl">INFINITE AMMO</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="false" data-role="autoshoot"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="true" data-role="norecoil"><span class="lbl">NO RECOIL</span><span class="pill">ON</span></button>
+                      <button class="tog" type="button" aria-pressed="true" data-role="nospread"><span class="lbl">NO SPREAD</span><span class="pill">ON</span></button>
+                      <button class="mbtn" type="button" data-action="refill">REFILL HELD GUN</button>
+                    </div>
                     <div class="sliders2">
                       <div class="slider">
-                        <label for="speedMult"><span>SPEED</span><output id="outSpeedMult">1.00x</output></label>
-                        <input id="speedMult" type="range" min="1" max="5" step="0.05" value="1" data-output="outSpeedMult" data-suffix="x" data-decimals="2">
+                        <label for="fireDelay"><span>FIRE DELAY</span><output id="outFireDelay">0.035 s</output></label>
+                        <input id="fireDelay" type="range" min="0.010" max="0.250" step="0.005" value="0.035" data-output="outFireDelay" data-suffix=" s" data-decimals="3">
                       </div>
                       <div class="slider">
-                        <label for="jumpMult"><span>JUMP POWER</span><output id="outJumpMult">1.00x</output></label>
-                        <input id="jumpMult" type="range" min="1" max="5" step="0.05" value="1" data-output="outJumpMult" data-suffix="x" data-decimals="2">
+                        <label for="dmgMult"><span>DAMAGE</span><output id="outDmgMult">1.0x</output></label>
+                        <input id="dmgMult" type="range" min="1" max="50" step="0.5" value="1" data-output="outDmgMult" data-suffix="x" data-decimals="1">
                       </div>
                       <div class="slider">
-                        <label for="longArms"><span>LONG ARMS</span><output id="outLongArms">1.00x</output></label>
-                        <input id="longArms" type="range" min="1" max="3" step="0.05" value="1" data-output="outLongArms" data-suffix="x" data-decimals="2">
+                        <label for="knockback"><span>KNOCKBACK</span><output id="outKnockback">1.0x</output></label>
+                        <input id="knockback" type="range" min="1" max="20" step="0.5" value="1" data-output="outKnockback" data-suffix="x" data-decimals="1">
                       </div>
-                    </div>
-                    <div class="grid2">
-                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">NO STICK DRIFT</span><span class="pill">OFF</span></button>
-                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">FLY (MOD TOOLS)</span><span class="pill">OFF</span></button>
+                      <div class="slider">
+                        <label for="gunRange"><span>GUN RANGE</span><output id="outGunRange">1.00x</output></label>
+                        <input id="gunRange" type="range" min="1" max="10" step="0.25" value="1" data-output="outGunRange" data-suffix="x" data-decimals="2">
+                      </div>
+                      <div class="slider">
+                        <label for="extraPellets"><span>EXTRA PELLETS</span><output id="outExtraPellets">0</output></label>
+                        <input id="extraPellets" type="range" min="0" max="20" step="1" value="0" data-output="outExtraPellets">
+                      </div>
                     </div>
                   </div>
                 </details>
 
-                <details class="group" open>
-                  <summary>Player &amp; chaos <span>heal · audio · loops</span></summary>
-                  <div class="body">
-                    <div class="grid2">
-                      <button class="tog" type="button" aria-pressed="false" data-role="autoheal"><span class="lbl">AUTO HEAL</span><span class="pill">OFF</span></button>
-                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">JUMPSCARE LOOP</span><span class="pill">OFF</span></button>
-                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">DAMAGE ALL LOOP</span><span class="pill">OFF</span></button>
-                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO AURA DAMAGE</span><span class="pill">OFF</span></button>
+                <div class="misc-grid">
+                  <details class="group" open>
+                    <summary>Movement <span>speed · jump · fly</span></summary>
+                    <div class="body">
+                      <div class="sliders2">
+                        <div class="slider">
+                          <label for="speedMult"><span>SPEED</span><output id="outSpeedMult">1.00x</output></label>
+                          <input id="speedMult" type="range" min="1" max="5" step="0.05" value="1" data-output="outSpeedMult" data-suffix="x" data-decimals="2">
+                        </div>
+                        <div class="slider">
+                          <label for="jumpMult"><span>JUMP POWER</span><output id="outJumpMult">1.00x</output></label>
+                          <input id="jumpMult" type="range" min="1" max="5" step="0.05" value="1" data-output="outJumpMult" data-suffix="x" data-decimals="2">
+                        </div>
+                        <div class="slider">
+                          <label for="longArms"><span>LONG ARMS</span><output id="outLongArms">1.00x</output></label>
+                          <input id="longArms" type="range" min="1" max="3" step="0.05" value="1" data-output="outLongArms" data-suffix="x" data-decimals="2">
+                        </div>
+                        <div class="slider">
+                          <label for="flySpeed"><span>FLY SPEED</span><output id="outFlySpeed">12.0 m/s</output></label>
+                          <input id="flySpeed" type="range" min="2" max="40" step="0.5" value="12" data-output="outFlySpeed" data-suffix=" m/s" data-decimals="1">
+                        </div>
+                        <div class="slider">
+                          <label for="reach"><span>MOD REACH</span><output id="outReach">6.0 m</output></label>
+                          <input id="reach" type="range" min="2" max="20" step="0.5" value="6" data-output="outReach" data-suffix=" m" data-decimals="1">
+                        </div>
+                      </div>
+                      <div class="grid2">
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">NO STICK DRIFT</span><span class="pill">OFF</span></button>
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">FLY (MOD TOOLS)</span><span class="pill">OFF</span></button>
+                      </div>
                     </div>
-                    <div class="slider">
-                      <label for="gameVol"><span>IN-GAME AUDIO</span><output id="outGameVol">100%</output></label>
-                      <input id="gameVol" type="range" min="0" max="100" step="1" value="100" data-output="outGameVol" data-suffix="%">
+                  </details>
+
+                  <details class="group" open>
+                    <summary>Player &amp; audio <span>heal · volumes</span></summary>
+                    <div class="body">
+                      <button class="tog" type="button" aria-pressed="false" data-role="autoheal"><span class="lbl">AUTO HEAL (KEEP HP FULL)</span><span class="pill">OFF</span></button>
+                      <div class="sliders2">
+                        <div class="slider">
+                          <label for="gameVol"><span>IN-GAME AUDIO</span><output id="outGameVol">100%</output></label>
+                          <input id="gameVol" type="range" min="0" max="100" step="1" value="100" data-output="outGameVol" data-suffix="%">
+                        </div>
+                        <div class="slider">
+                          <label for="voiceVol"><span>VOICE VOLUME</span><output id="outVoiceVol">2.00x</output></label>
+                          <input id="voiceVol" type="range" min="1" max="2" step="0.05" value="2" data-output="outVoiceVol" data-suffix="x" data-decimals="2">
+                        </div>
+                        <div class="slider">
+                          <label for="loudnessGame"><span>2.9 LOUDNESS</span><output id="outLoudnessGame">100%</output></label>
+                          <input id="loudnessGame" type="range" min="0" max="100" step="1" value="100" data-output="outLoudnessGame" data-suffix="%">
+                        </div>
+                        <div class="slider">
+                          <label for="loudnessMix"><span>LOUDNESS EXTRA MIX</span><output id="outLoudnessMix">100%</output></label>
+                          <input id="loudnessMix" type="range" min="0" max="100" step="1" value="100" data-output="outLoudnessMix" data-suffix="%">
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </details>
+                  </details>
+
+                  <details class="group">
+                    <summary>Chaos loops <span>network packets</span></summary>
+                    <div class="body">
+                      <div class="grid2">
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">JUMPSCARE LOOP</span><span class="pill">OFF</span></button>
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">SMITE LOOP</span><span class="pill">OFF</span></button>
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">KILL GIFT LOOP</span><span class="pill">OFF</span></button>
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">DAMAGE ALL LOOP</span><span class="pill">OFF</span></button>
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO AURA DAMAGE</span><span class="pill">OFF</span></button>
+                        <button class="tog" type="button" aria-pressed="false"><span class="lbl">ROCKET STORM</span><span class="pill">OFF</span></button>
+                      </div>
+                      <div class="sliders3">
+                        <div class="slider">
+                          <label for="auraRange"><span>AURA RANGE</span><output id="outAuraRange">8.0 m</output></label>
+                          <input id="auraRange" type="range" min="1" max="40" step="0.5" value="8" data-output="outAuraRange" data-suffix=" m" data-decimals="1">
+                        </div>
+                        <div class="slider">
+                          <label for="auraDamage"><span>AURA DAMAGE</span><output id="outAuraDamage">500</output></label>
+                          <input id="auraDamage" type="range" min="50" max="5000" step="50" value="500" data-output="outAuraDamage">
+                        </div>
+                        <div class="slider">
+                          <label for="auraInterval"><span>AURA INTERVAL</span><output id="outAuraInterval">0.5 s</output></label>
+                          <input id="auraInterval" type="range" min="0.1" max="5" step="0.1" value="0.5" data-output="outAuraInterval" data-suffix=" s" data-decimals="1">
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+
+                  <details class="group">
+                    <summary>Room &amp; badge <span>code · rank</span></summary>
+                    <div class="body">
+                      <div class="badge-row">
+                        <label for="badgeSelect">BADGE SPOOF</label>
+                        <select id="badgeSelect">
+                          <option value="-1" selected>OFF (REAL)</option>
+                          <option value="0">NONE</option>
+                          <option value="1">OWNER</option>
+                          <option value="2">CREATOR</option>
+                          <option value="3">MOD</option>
+                          <option value="4">TRIAL</option>
+                          <option value="5">DEV</option>
+                          <option value="6">MANAGER</option>
+                          <option value="7">HEAD ADMIN</option>
+                          <option value="8">ADMIN</option>
+                          <option value="9">HEAD MOD</option>
+                        </select>
+                      </div>
+                      <div class="room-row">
+                        <input id="roomCode" type="text" maxlength="10" placeholder="ROOM CODE" aria-label="Room code">
+                        <button class="mbtn blue" type="button" data-action="joinroom">JOIN</button>
+                      </div>
+                      <div class="grid2">
+                        <button class="tog" type="button" aria-pressed="true" data-role="newacct"><span class="lbl">NEW ACCOUNT ON REJOIN</span><span class="pill">ON</span></button>
+                        <button class="mbtn" type="button" data-action="randomroom">JOIN RANDOM</button>
+                        <button class="mbtn" type="button" data-action="leaveroom">LEAVE ROOM</button>
+                      </div>
+                    </div>
+                  </details>
+
+                  <details class="group">
+                    <summary>OP actions &amp; match <span>all players · events</span></summary>
+                    <div class="body">
+                      <div class="selbar">TARGET: <b id="opTarget">VECTOR · 1/4</b></div>
+                      <div class="items-actions">
+                        <button class="mbtn red" type="button" data-action="annihilate">ANNIHILATE ALL</button>
+                        <button class="mbtn red" type="button" data-action="jumpscareall">JUMPSCARE ALL</button>
+                        <button class="mbtn red" type="button" data-action="smiteall">SMITE ALL</button>
+                        <button class="mbtn" type="button" data-action="bringall">BRING ALL</button>
+                        <button class="mbtn" type="button" data-action="giftkills">GIFT KILLS ALL</button>
+                        <button class="mbtn purple" type="button" data-action="rocketstorm">ROCKET STORM</button>
+                        <button class="mbtn" type="button" data-action="endwin">END MATCH: WIN</button>
+                        <button class="mbtn" type="button" data-action="endlose">END MATCH: LOSE</button>
+                      </div>
+                      <div class="sliders2">
+                        <div class="slider">
+                          <label for="opDamage"><span>DAMAGE / AURA DAMAGE</span><output id="outOpDamage">2000</output></label>
+                          <input id="opDamage" type="range" min="10" max="100000" step="10" value="2000" data-output="outOpDamage">
+                        </div>
+                        <div class="slider">
+                          <label for="giftAmount"><span>KILL GIFT AMOUNT</span><output id="outGiftAmount">100</output></label>
+                          <input id="giftAmount" type="range" min="1" max="99999" step="1" value="100" data-output="outGiftAmount">
+                        </div>
+                        <div class="slider">
+                          <label for="rocketCount"><span>ROCKET STORM COUNT</span><output id="outRocketCount">8</output></label>
+                          <input id="rocketCount" type="range" min="1" max="12" step="1" value="8" data-output="outRocketCount">
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              </section>
+            </div>
+
+            <div class="mfoot">
+              <div class="last"><span>Holding <b>GLOCK 17</b></span><span id="lastAction">ready</span></div>
+              <div class="footrow">
+                <small id="stateLine">HP 100 · TEAM 1 · K/D 4/1 · PLAYERS 4 · ITEMS 8</small>
+                <button class="close-btn" type="button" id="closeMenuBtn">CLOSE MENU</button>
               </div>
-            </section>
-          </div>
-
-          <div class="mfoot">
-            <div class="last"><span>Holding <b>GLOCK 17</b></span><span id="lastAction">ready</span></div>
-            <div class="footrow">
-              <small id="stateLine">HP 100 · TEAM 1 · K/D 4/1 · PLAYERS 4 · ITEMS 8</small>
-              <button class="close-btn" type="button" id="closeMenuBtn">CLOSE MENU</button>
             </div>
           </div>
+
+          <div class="menu-closed" id="menuClosed" hidden>
+            <h2>Menu closed</h2>
+            <p>Left Y is the only menu toggle. Press Y on the keyboard or use the button below.</p>
+            <button class="ybtn" type="button" id="reopenBtn">LEFT Y · OPEN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <span id="sizeReadout"><b>820 px</b> preview · in-game cell 1000×1280 (0.52 m)</span>
+        <span id="layoutStatus">defaults</span>
+      </div>
+    </main>
+
+    <!-- ===================== INSPECTOR ===================== -->
+    <aside class="inspector" aria-label="Preview display settings">
+      <section class="ins-section">
+        <div class="ins-head"><h2>Display</h2><span class="saved" id="savedState">auto-saved</span></div>
+
+        <div class="field">
+          <div class="field-top"><span class="field-label">Bench theme</span></div>
+          <div class="iseg" id="themeSeg" role="group" aria-label="Bench theme">
+            <button type="button" data-theme-set="drafting" class="active">Drafting</button>
+            <button type="button" data-theme-set="night">Night</button>
+          </div>
         </div>
 
-        <div class="menu-closed" id="menuClosed" hidden>
-          <h2>Menu closed</h2>
-          <p>Left Y is the only menu toggle. Press Y on the keyboard or use the button below.</p>
-          <button class="ybtn" type="button" id="reopenBtn">LEFT Y · OPEN MENU</button>
+        <div class="field">
+          <div class="field-top"><label for="widthRange">Panel width</label><output id="outWidth">820 px</output></div>
+          <input id="widthRange" type="range" min="600" max="940" step="10" value="820">
         </div>
-        <p class="under">Panel height changes with the active tab, like the in-headset panel. No inner scrolling.</p>
+
+        <div class="field">
+          <div class="field-top"><span class="field-label">Row density</span></div>
+          <div class="iseg" id="densitySeg" role="group" aria-label="Row density">
+            <button type="button" data-density-set="compact">Compact</button>
+            <button type="button" data-density-set="regular" class="active">Regular</button>
+            <button type="button" data-density-set="roomy">Roomy</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><span class="field-label">Toggle columns</span></div>
+          <div class="iseg" id="columnsSeg" role="group" aria-label="Toggle columns">
+            <button type="button" data-columns-set="1">1</button>
+            <button type="button" data-columns-set="2" class="active">2</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top"><label for="radiusRange">Corner radius</label><output id="outRadius">5 px</output></div>
+          <input id="radiusRange" type="range" min="0" max="8" step="1" value="5">
+        </div>
+
+        <div class="field">
+          <div class="field-top"><span class="field-label">Menu accent</span><output id="outAccent">#73c3f5</output></div>
+          <div class="accent-row" id="accentRow">
+            <button class="swatch" type="button" data-accent="#73c3f5" style="--sw:#73c3f5" aria-label="Overlay blue" aria-pressed="true"></button>
+            <button class="swatch" type="button" data-accent="#6fd48f" style="--sw:#6fd48f" aria-label="Green" aria-pressed="false"></button>
+            <button class="swatch" type="button" data-accent="#f0b24a" style="--sw:#f0b24a" aria-label="Amber" aria-pressed="false"></button>
+            <button class="swatch" type="button" data-accent="#ef7f9b" style="--sw:#ef7f9b" aria-label="Rose" aria-pressed="false"></button>
+            <button class="swatch" type="button" data-accent="#d9e3ee" style="--sw:#d9e3ee" aria-label="Brushed white" aria-pressed="false"></button>
+            <input id="accentPicker" type="color" value="#73c3f5" title="Custom accent" aria-label="Custom accent">
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="gridToggle" checked><span>Canvas grid</span></label>
+          <label class="check"><input type="checkbox" id="boundsToggle"><span>Show frame measurements</span></label>
+        </div>
+
+        <div class="key-row">
+          <button class="ybtn keybtn" type="button" id="yKeyBtn">LEFT Y</button>
+          <span>menu toggle</span>
+          <span class="tip">click or press Y</span>
+        </div>
+
+        <div class="ins-actions">
+          <button class="ibtn" type="button" id="resetDisplay">Reset display</button>
+          <button class="ibtn primary" type="button" id="copyConfig">Copy config</button>
+        </div>
+        <p class="preset-note">Only preview display changes. In-menu feature values, defaults and effect presets stay fixed.</p>
       </section>
 
-      <!-- ================= SIDE ================= -->
-      <aside class="side">
-        <section class="card">
-          <h2>Menu toggle</h2>
-          <p><b>Left Y only.</b> MENU, X and B bindings were removed.</p>
-          <div class="keyrow">
-            <button class="ybtn" type="button" id="yKeyBtn">LEFT Y</button>
-            <span>toggle menu</span>
-            <span class="tip">click or press Y</span>
-          </div>
-        </section>
+      <section class="ins-section">
+        <h2>Build</h2>
+        <div class="build-list">
+          <div><span>Version</span><span id="buildVersion">1.29 / code 29</span></div>
+          <div><span>Patches</span><span id="buildPatches">46 / 46 verified</span></div>
+          <div><span>Size</span><span id="buildSize">231,222,395 bytes</span></div>
+          <div><span>Built</span><span id="buildTime">2026-12-27 13:52 UTC</span></div>
+        </div>
+        <div class="hashbox">
+          <code id="buildHash">a3f649f1b44e34ae26e1be9f7e7692731a666b1b12ab345a0ebae592b8e984b2</code>
+          <button class="copy" type="button" id="copyHash">COPY</button>
+        </div>
+        <p class="small-note">war/THE_WARRR_2.9_stealth.apk · self-cleanup runs once per new APK install.</p>
+      </section>
 
-        <section class="card" id="build">
-          <h2>Build</h2>
-          <div class="build-list">
-            <div><span>Version</span><span id="buildVersion">1.29 / code 29</span></div>
-            <div><span>Patches</span><span id="buildPatches">46 / 46 verified</span></div>
-            <div><span>Size</span><span id="buildSize">231,222,395 bytes</span></div>
-            <div><span>Built</span><span id="buildTime">2026-12-27 13:52 UTC</span></div>
-          </div>
-          <div class="hashbox">
-            <code id="buildHash">a3f649f1b44e34ae26e1be9f7e7692731a666b1b12ab345a0ebae592b8e984b2</code>
-            <button class="copy" type="button" id="copyHash">COPY</button>
-          </div>
-          <p class="small-note">Local build: war/THE_WARRR_2.9_stealth.apk. On first launch after an APK replacement, the APK wipes old app data once, then skips cleanup on later launches.</p>
-        </section>
+      <section class="ins-section">
+        <h2>Changes in 2.9</h2>
+        <ul class="change-list">
+          <li><b>APK self-cleanup</b> wipes old internal and external app data once per APK.</li>
+          <li><b>Silent aim (walls)</b> toggle bypasses the hitscan world raycast.</li>
+          <li><b>Wider two-column menu</b> with smaller controls and auto height.</li>
+          <li><b>Left Y only</b> — MENU, X and B bindings removed.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
 
-        <section class="card">
-          <h2>Changes</h2>
-          <ul class="change-list">
-            <li><b>APK self-cleanup:</b> clears old internal and external app data once per new APK.</li>
-            <li><b>Silent aim (walls):</b> new AIMBOT toggle; bypasses the hitscan world raycast.</li>
-            <li><b>Wider compact menu:</b> two-column controls and auto height, no scrolling.</li>
-            <li><b>Left Y only:</b> one menu toggle, no extra button bindings.</li>
-          </ul>
-        </section>
-      </aside>
-    </div>
-  </main>
-
-  <footer>
+  <footer class="foot">
     <span>Static preview of the menu UI. Runtime behavior needs on-device testing.</span>
     <span><a href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">github.com/tegmaram/xr-overlay-input-lab</a></span>
   </footer>
 </div>
 
-<script>
-(() => {
-  "use strict";
-  const $ = (s, root = document) => root.querySelector(s);
-  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-
-  // Tabs
-  const tabs = $$(".tab");
-  const pages = $$(".mpage");
-  function selectTab(name) {
-    const tab = tabs.find(t => t.dataset.tab === name) || tabs[0];
-    tabs.forEach(t => {
-      const on = t === tab;
-      t.classList.toggle("active", on);
-      t.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    pages.forEach(p => p.classList.toggle("active", p.dataset.page === tab.dataset.tab));
-    $(".mcontent").scrollTop = 0;
-  }
-  tabs.forEach(t => t.addEventListener("click", () => selectTab(t.dataset.tab)));
-  const initialTab = new URLSearchParams(location.search).get("tab");
-  if (initialTab) selectTab(initialTab);
-
-  // Toggle rows
-  function syncToggle(btn) {
-    const on = btn.getAttribute("aria-pressed") === "true";
-    const pill = btn.querySelector(".pill");
-    if (pill) pill.textContent = on ? "ON" : "OFF";
-  }
-  $$(".tog").forEach(btn => {
-    syncToggle(btn);
-    btn.addEventListener("click", () => {
-      const next = btn.getAttribute("aria-pressed") !== "true";
-      btn.setAttribute("aria-pressed", next ? "true" : "false");
-      syncToggle(btn);
-      updateDerivedUi();
-      const label = (btn.querySelector(".lbl")?.textContent || "Toggle").replace("NEW", "").trim();
-      setAction(`${label}: ${next ? "ON" : "OFF"}`);
-    });
-  });
-
-  // Sliders
-  function formatSlider(input) {
-    const out = document.getElementById(input.dataset.output);
-    if (!out) return;
-    const decimals = Number(input.dataset.decimals || 0);
-    out.textContent = Number(input.value).toFixed(decimals) + (input.dataset.suffix || "");
-  }
-  $$("input[type=range]").forEach(input => {
-    formatSlider(input);
-    input.addEventListener("input", () => { formatSlider(input); updateDerivedUi(); });
-  });
-
-  // Segment buttons
-  $$(".seg").forEach(seg => {
-    $$("button", seg).forEach(btn => btn.addEventListener("click", () => {
-      $$("button", seg).forEach(b => b.classList.toggle("active", b === btn));
-      setAction(`${seg.getAttribute("aria-label") || "Option"}: ${btn.textContent.trim()}`);
-    }));
-  });
-
-  // Spawner items
-  const itemGrid = $("#itemGrid");
-  if (itemGrid) {
-    itemGrid.addEventListener("click", e => {
-      const btn = e.target.closest(".item");
-      if (!btn) return;
-      $$(".item", itemGrid).forEach(b => b.classList.toggle("selected", b === btn));
-      $("#selectedItem").textContent = btn.dataset.name;
-      $("#selectedType").textContent = btn.dataset.type;
-      setAction(`Selected ${btn.dataset.name}`);
-    });
-  }
-
-  // Status text and derived labels
-  const lastActionEl = $("#lastAction");
-  function setAction(text) { if (lastActionEl) lastActionEl.textContent = text; }
-  function getTog(role) { return $(`.tog[data-role="${role}"]`); }
-  function isOn(role) { return getTog(role)?.getAttribute("aria-pressed") === "true"; }
-  function setTog(role, on) {
-    const btn = getTog(role);
-    if (!btn) return;
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    syncToggle(btn);
-  }
-  function setSlider(id, value) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.value = value;
-    formatSlider(el);
-  }
-  function updateDerivedUi() {
-    const dmg = $("#dmgMult");
-    const sum = $("#weaponSum");
-    if (sum && dmg) sum.textContent = `rapid ${isOn("rapid") ? "ON" : "off"} · inf ${isOn("infammo") ? "ON" : "off"} · ${Number(dmg.value).toFixed(1)}x dmg`;
-
-    const aimTogs = $$('.mpage[data-page="aimbot"] .tog');
-    const note = $("#aimLockNote");
-    if (note && aimTogs.length >= 2) {
-      const aimOn = aimTogs[0].getAttribute("aria-pressed") === "true";
-      const wallOn = aimTogs[1].getAttribute("aria-pressed") === "true";
-      if (!aimOn) {
-        note.innerHTML = "LOCK: <b>none inside FOV</b> — enable AIMBOT to try the silent aim preview.";
-      } else if (wallOn) {
-        note.innerHTML = "LOCK: <b>VECTOR · 4.2°</b> — silent aim wallbang ON, shots pass through walls.";
-      } else {
-        note.innerHTML = "LOCK: <b>VECTOR · 4.2°</b> — silent aim ON, walls still block shots.";
-      }
-    }
-  }
-
-  // Misc quick presets
-  $("#maxGunBtn")?.addEventListener("click", () => {
-    ["rapid", "infammo", "norecoil", "nospread"].forEach(r => setTog(r, true));
-    setSlider("fireDelay", 0.025);
-    setSlider("dmgMult", 25);
-    setSlider("knockback", 5);
-    setSlider("gunRange", 3);
-    setSlider("extraPellets", 4);
-    updateDerivedUi();
-    setAction("MAX GUN preset applied");
-  });
-
-  $("#rageBtn")?.addEventListener("click", () => {
-    const aimTogs = $$('.mpage[data-page="aimbot"] .tog');
-    [0, 1, 2].forEach(i => {
-      if (!aimTogs[i]) return;
-      aimTogs[i].setAttribute("aria-pressed", "true");
-      syncToggle(aimTogs[i]);
-    });
-    ["rapid", "infammo", "norecoil", "nospread", "autoheal"].forEach(r => setTog(r, true));
-    setSlider("fireDelay", 0.025);
-    setSlider("dmgMult", 25);
-    setSlider("knockback", 5);
-    setSlider("gunRange", 3);
-    setSlider("extraPellets", 4);
-    setSlider("speedMult", 2.5);
-    setSlider("jumpMult", 2);
-    setSlider("longArms", 1.5);
-    updateDerivedUi();
-    setAction("RAGE MODE applied");
-  });
-
-  $("#allOffBtn")?.addEventListener("click", () => {
-    $$(".tog").forEach(btn => {
-      btn.setAttribute("aria-pressed", "false");
-      syncToggle(btn);
-    });
-    // Defaults that are ON in the normal menu.
-    $$('.mpage[data-page="visuals"] .tog').forEach((btn, i) => {
-      const on = i !== 7; // SNAPLINES is off by default
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-      syncToggle(btn);
-    });
-    const aimTogs = $$('.mpage[data-page="aimbot"] .tog');
-    [3, 4].forEach(i => {
-      if (!aimTogs[i]) return;
-      aimTogs[i].setAttribute("aria-pressed", "true");
-      syncToggle(aimTogs[i]);
-    });
-    ["norecoil", "nospread"].forEach(r => setTog(r, true));
-    setSlider("fireDelay", 0.035);
-    setSlider("dmgMult", 1);
-    setSlider("knockback", 1);
-    setSlider("gunRange", 1);
-    setSlider("extraPellets", 0);
-    setSlider("speedMult", 1);
-    setSlider("jumpMult", 1);
-    setSlider("longArms", 1);
-    updateDerivedUi();
-    setAction("Defaults restored");
-  });
-
-  // Spawner action buttons
-  $$("[data-action]").forEach(btn => btn.addEventListener("click", () => {
-    const action = btn.dataset.action;
-    const selected = itemGrid?.querySelector(".item.selected");
-    const name = selected?.dataset.name || "GLOCK 17";
-    if (action === "spawn") {
-      const mode = btn.dataset.mode || "spawn at pointer (all)";
-      setAction(`${mode}: ${name}`);
-    } else if (action === "reset") {
-      itemGrid?.querySelector(".item")?.click();
-      setAction("Selection reset");
-    } else if (action === "refill") {
-      setAction("Refilled held gun");
-    }
-  }));
-
-  // Y-only menu toggle
-  const menu = $("#menu");
-  const menuClosed = $("#menuClosed");
-  let menuOpen = true;
-  function setMenuOpen(open) {
-    menuOpen = open;
-    menu.hidden = !open;
-    menuClosed.hidden = open;
-    setAction(open ? "Menu reopened" : "Menu closed — left Y reopens");
-  }
-  function toggleMenu() { setMenuOpen(!menuOpen); }
-  $("#yKeyBtn")?.addEventListener("click", toggleMenu);
-  $("#reopenBtn")?.addEventListener("click", () => setMenuOpen(true));
-  $("#closeMenuBtn")?.addEventListener("click", () => setMenuOpen(false));
-  window.addEventListener("keydown", e => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const tag = e.target?.tagName?.toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
-    if (e.key === "y" || e.key === "Y") {
-      e.preventDefault();
-      toggleMenu();
-    }
-  });
-
-  // Copy hash
-  $("#copyHash")?.addEventListener("click", async () => {
-    const hash = ($("#buildHash")?.textContent || "").trim();
-    const btn = $("#copyHash");
-    try {
-      await navigator.clipboard.writeText(hash);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = hash;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); } catch {}
-      ta.remove();
-    }
-    if (btn) {
-      btn.textContent = "COPIED";
-      setTimeout(() => { btn.textContent = "COPY"; }, 1200);
-    }
-  });
-
-  // Build info
-  const fallbackBuild = {
-    game_version: "1.29",
-    patch_count: 46,
-    apk_size: 231222395,
-    apk_sha256: "a3f649f1b44e34ae26e1be9f7e7692731a666b1b12ab345a0ebae592b8e984b2",
-    built_at: "2026-12-27 13:52 UTC"
-  };
-  function applyBuildInfo(bi) {
-    if (!bi) return;
-    const version = bi.game_version || fallbackBuild.game_version;
-    const patches = Number(bi.patch_count || fallbackBuild.patch_count);
-    const size = Number(bi.apk_size || fallbackBuild.apk_size);
-    $("#buildVersion").textContent = `${version} / code 29`;
-    $("#buildPatches").textContent = `${patches} / ${patches} verified`;
-    $("#buildSize").textContent = size.toLocaleString("en-US") + " bytes";
-    $("#buildTime").textContent = bi.built_at || fallbackBuild.built_at;
-    $("#buildHash").textContent = bi.apk_sha256 || fallbackBuild.apk_sha256;
-  }
-  applyBuildInfo(fallbackBuild);
-  Promise.any([
-    fetch("build_info.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("no"); return r.json(); }),
-    fetch("../build_info.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("no"); return r.json(); })
-  ]).then(applyBuildInfo).catch(() => {});
-
-  updateDerivedUi();
-})();
-</script>
+<script src="app.js" defer></script>
 </body>
 </html>

@@ -270,7 +270,16 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/menu_preview/"):
             rel = path[len("/menu_preview/"):]
             if rel in ("", "index.html"):
-                return self._send(200, (PREVIEW_DIR / "index.html").read_text(), "text/html; charset=utf-8")
+                rel = "index.html"
+            allowed = {
+                "index.html": "text/html; charset=utf-8",
+                "styles.css": "text/css; charset=utf-8",
+                "app.js": "application/javascript; charset=utf-8",
+            }
+            if rel in allowed:
+                f = PREVIEW_DIR / rel
+                if f.exists():
+                    return self._send(200, f.read_text(), allowed[rel])
             return self._send(404, {"error": "not found"})
         return self._send(404, {"error": "not found"})
 
