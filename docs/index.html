@@ -3,466 +3,258 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>THE WARRR 2.9 — Live Menu &amp; Build Preview</title>
-<meta name="description" content="Interactive preview of the THE WARRR 2.9 OpenXR mod menu: wider sleeker UI, left-Y-only toggle, silent aim wallbang and APK self-cleanup.">
+<title>THE WARRR 2.9 — Menu Preview</title>
+<meta name="description" content="Interactive preview of the THE WARRR 2.9 overlay menu.">
 <style>
   :root{
-    --bg:#06080c;
-    --bg2:#0a0e15;
-    --panel:#0d1118;
-    --panel2:#111722;
-    --panel3:#151d2a;
-    --line:#20293a;
-    --line2:#2d3a4f;
-    --text:#eef4fc;
-    --muted:#8b98ad;
-    --dim:#647189;
-    --accent:#72c8ff;
-    --accent2:#9a8cff;
-    --cyan:#43dcff;
-    --red:#ff4f4a;
-    --green:#5ee08f;
-    --amber:#ffd166;
-    --mono:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --bg:#0d0f13;
+    --panel:#13171e;
+    --panel2:#191f29;
+    --line:#27303e;
+    --line2:#354156;
+    --text:#e8eef5;
+    --muted:#8e9aab;
+    --dim:#687588;
+    --accent:#73b8ef;
+    --green:#62d68c;
+    --red:#f25c5c;
+    --cyan:#48d6f2;
+    --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
     --sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    --radius:14px;
-    --shadow:0 28px 80px rgba(0,0,0,.55);
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{
     margin:0;
-    min-height:100vh;
+    background:var(--bg);
     color:var(--text);
     font-family:var(--sans);
-    background:
-      radial-gradient(1100px 720px at 10% -12%, rgba(39,87,136,.46) 0%, transparent 58%),
-      radial-gradient(900px 650px at 95% 0%, rgba(94,68,164,.26) 0%, transparent 58%),
-      linear-gradient(180deg,#0a0f17 0%, #06080c 58%, #05070a 100%);
+    font-size:14px;
     line-height:1.5;
     -webkit-font-smoothing:antialiased;
   }
-  body::before{
-    content:"";
-    position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.55;
-    background-image:
-      linear-gradient(rgba(120,155,210,.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(120,155,210,.045) 1px, transparent 1px);
-    background-size:48px 48px;
-    mask-image:linear-gradient(to bottom, #000 0%, rgba(0,0,0,.35) 52%, transparent 92%);
-  }
   [hidden]{display:none !important}
-  a{color:inherit}
   button{font:inherit}
-  ::selection{background:rgba(114,200,255,.3)}
+  code,kbd{font-family:var(--mono)}
 
-  /* ---------- header ---------- */
-  .site-head{
-    position:sticky; top:0; z-index:30;
-    display:flex; align-items:center; justify-content:space-between; gap:20px;
-    max-width:1280px; margin:0 auto; padding:18px 28px;
-    backdrop-filter:blur(14px);
-    background:linear-gradient(to bottom, rgba(6,8,12,.82), rgba(6,8,12,.35));
-    border-bottom:1px solid rgba(48,62,84,.45);
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 46px}
+  .top{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding-bottom:13px;margin-bottom:22px;border-bottom:1px solid var(--line);
   }
-  .brand{display:flex; align-items:center; gap:12px; text-decoration:none; min-width:max-content}
-  .brand-mark{
-    width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
-    background:linear-gradient(145deg,#1a2b40,#0b1119); border:1px solid #334861;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 8px 22px rgba(0,0,0,.35);
-  }
-  .brand-mark svg{width:22px;height:22px;fill:none;stroke:#83d3ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .brand-name{font-weight:800;letter-spacing:.4px;line-height:1;font-size:17px}
-  .brand-name span{color:var(--accent)}
-  .brand-sub{display:block;margin-top:4px;color:var(--dim);font:700 9px/1 var(--mono);letter-spacing:1.1px;text-transform:uppercase}
-  .top-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-  .top-nav a{
-    text-decoration:none;color:#a9b7cb;font:600 11px/1 var(--mono);letter-spacing:.4px;
-    padding:9px 11px;border-radius:8px;border:1px solid transparent;transition:.16s;
-  }
-  .top-nav a:hover{color:#fff;background:rgba(20,29,43,.8);border-color:var(--line)}
-  .top-nav a.gh{color:#cfeaff;border-color:rgba(114,200,255,.26);background:rgba(35,86,125,.2)}
-  .top-nav a.gh:hover{border-color:rgba(114,200,255,.55);background:rgba(35,86,125,.34)}
+  .brand{display:flex;align-items:baseline;gap:8px}
+  .brand b{font-size:16px;letter-spacing:.2px}
+  .brand span{color:var(--dim);font:600 10px/1 var(--mono);letter-spacing:.6px;text-transform:uppercase}
+  .nav{display:flex;gap:16px;flex-wrap:wrap}
+  .nav a{color:var(--muted);text-decoration:none;font:600 11px/1 var(--mono)}
+  .nav a:hover{color:#fff}
 
-  /* ---------- layout ---------- */
-  main{max-width:1280px;margin:0 auto;padding:0 28px 56px}
-  .section{padding:74px 0 8px;scroll-margin-top:86px}
-  .section-head{max-width:780px;margin-bottom:28px}
-  .kicker{display:inline-flex;align-items:center;gap:8px;font:700 10px/1 var(--mono);letter-spacing:1.5px;color:#84cfff;text-transform:uppercase;margin-bottom:12px}
-  .kicker::before{content:"";width:16px;height:1px;background:linear-gradient(90deg,var(--accent),transparent)}
-  .section-head h2{margin:0 0 10px;font-size:clamp(26px,3.5vw,40px);line-height:1.08;letter-spacing:-.8px;color:#f5f9ff}
-  .section-head p{margin:0;color:#98a6ba;font-size:15px;max-width:680px}
+  .intro{margin-bottom:18px}
+  .intro h1{margin:0 0 4px;font-size:24px;line-height:1.2;letter-spacing:-.3px;font-weight:700}
+  .intro p{margin:0;color:var(--muted);font-size:13.5px;max-width:700px}
 
-  /* ---------- hero ---------- */
-  .hero{
-    display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:32px;align-items:center;
-    padding:56px 0 22px;
-  }
-  .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 11px;border-radius:999px;border:1px solid rgba(114,200,255,.24);background:rgba(29,73,108,.18);color:#a9dcff;font:700 10px/1 var(--mono);letter-spacing:.9px;margin-bottom:18px}
-  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
-  .hero h1{margin:0 0 18px;font-size:clamp(40px,6vw,72px);line-height:.97;letter-spacing:-2.4px;color:#f7fbff;font-weight:850}
-  .hero h1 em{font-style:normal;color:transparent;background:linear-gradient(100deg,#8fd9ff 5%,#79a8ff 48%,#b397ff 94%);-webkit-background-clip:text;background-clip:text}
-  .lede{margin:0 0 26px;color:#9eacbf;font-size:16.5px;line-height:1.65;max-width:630px}
-  .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;
-    padding:12px 17px;border-radius:10px;border:1px solid transparent;font:700 12px/1 var(--mono);letter-spacing:.3px;
-    transition:.16s;
-  }
-  .btn.primary{background:linear-gradient(180deg,#aee1ff,#7bc6f7);color:#061521;border-color:#c6ecff;box-shadow:0 12px 32px rgba(71,157,214,.24)}
-  .btn.primary:hover{transform:translateY(-1px);box-shadow:0 16px 38px rgba(71,157,214,.32)}
-  .btn.ghost{background:rgba(16,23,34,.76);color:#d5e4f6;border-color:var(--line2)}
-  .btn.ghost:hover{border-color:#526b88;background:rgba(21,31,46,.92)}
-  .hero-stats{display:flex;gap:0;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(10,14,21,.62);max-width:640px}
-  .stat{flex:1 1 120px;padding:13px 14px;border-right:1px solid var(--line)}
-  .stat:last-child{border-right:0}
-  .stat b{display:block;font:800 17px/1 var(--mono);color:#eff8ff;margin-bottom:5px}
-  .stat span{display:block;color:var(--dim);font:700 9px/1.2 var(--mono);letter-spacing:.7px;text-transform:uppercase}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
 
-  .hero-card{
-    position:relative;border:1px solid var(--line);border-radius:18px;padding:20px;background:
-      linear-gradient(160deg, rgba(20,29,43,.96), rgba(9,13,20,.98));
-    box-shadow:var(--shadow);overflow:hidden;
-  }
-  .hero-card::before{content:"";position:absolute;inset:-2px;background:radial-gradient(360px 200px at 85% 0%, rgba(114,200,255,.16), transparent 70%);pointer-events:none}
-  .hero-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;position:relative}
-  .hero-card-top span{font:700 9.5px/1 var(--mono);letter-spacing:1px;color:#7f91a8;text-transform:uppercase}
-  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:999px;border:1px solid rgba(94,224,143,.32);background:rgba(31,100,59,.22);color:#9beeb8;font:700 9px/1 var(--mono);letter-spacing:.5px;white-space:nowrap}
-  .badge.blue{border-color:rgba(114,200,255,.32);background:rgba(31,83,122,.22);color:#b4e0ff}
-  .badge.amber{border-color:rgba(255,209,102,.32);background:rgba(112,82,22,.22);color:#ffe3a1}
-  .build-rows{display:grid;gap:7px;position:relative}
-  .build-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid rgba(43,57,78,.75);border-radius:9px;background:rgba(12,18,28,.64)}
-  .build-row span:first-child{color:#8292a8;font:700 9.5px/1.3 var(--mono);letter-spacing:.5px;text-transform:uppercase}
-  .build-row span:last-child{color:#e6f2ff;font:600 11px/1.3 var(--mono);text-align:right;overflow-wrap:anywhere}
-  .hero-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-  .chip{padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(11,16,24,.7);color:#a4b3c8;font:700 9px/1 var(--mono);letter-spacing:.4px}
-
-  /* ---------- live preview ---------- */
-  .preview-grid{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(310px,.66fr);gap:22px;align-items:start}
-  .menu-shell{min-width:0}
-  .menu-caption{display:flex;justify-content:space-between;gap:14px;padding:0 4px 10px;color:#6d7c92;font:700 9px/1 var(--mono);letter-spacing:.9px}
-  .menu-caption .live{color:#8be5ac;display:inline-flex;align-items:center;gap:6px}
-  .menu-caption .live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 9px rgba(94,224,143,.7)}
-
-  /* Mirrors the redesigned in-headset ImGui panel: wide, compact type, small radii. */
+  /* ---------- preview ---------- */
+  .preview{min-width:0}
+  .caption{display:flex;justify-content:space-between;gap:12px;padding:0 2px 8px;color:var(--dim);font:600 9.5px/1.3 var(--mono);letter-spacing:.4px}
+  .caption span:last-child{color:var(--green)}
   .menu{
-    width:100%; max-width:760px;
-    background:linear-gradient(180deg, rgba(17,22,31,.985), rgba(9,12,18,.995));
-    border:1px solid #2a3548; border-radius:10px; box-shadow:0 26px 70px rgba(0,0,0,.55);
-    overflow:hidden; display:flex; flex-direction:column;
+    width:100%;max-width:820px;
+    background:var(--panel);
+    border:1px solid var(--line2);
+    border-radius:8px;
+    overflow:hidden;
   }
-  .mhead{display:flex;align-items:center;justify-content:space-between;padding:13px 15px 8px}
-  .mhead b{font-size:19px;font-weight:800;letter-spacing:.2px;color:#fff;line-height:1}
-  .mhead span{color:#7d8da4;font:700 10px/1 var(--mono);letter-spacing:.4px}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 13px 9px}
+  .mhead{display:flex;align-items:center;justify-content:space-between;padding:11px 13px 8px}
+  .mhead b{font-size:17px;font-weight:700;letter-spacing:.1px}
+  .mhead span{color:var(--dim);font:600 9.5px/1 var(--mono)}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 11px 9px}
   .tab{
-    appearance:none;height:29px;border-radius:5px;border:1px solid #232c3c;background:#0b1017;
-    color:#aab7c9;font:700 10px/1 var(--mono);letter-spacing:.7px;cursor:pointer;transition:.14s;
+    height:27px;border:1px solid var(--line);border-radius:5px;background:#0e1218;
+    color:#aeb9c9;font:700 9.5px/1 var(--mono);letter-spacing:.5px;cursor:pointer;
   }
-  .tab:hover{border-color:#40516a;color:#fff}
-  .tab.active{background:#e1f3ff;border-color:#effaff;color:#061521}
-  .mcontent{padding:2px 13px 10px;overflow-y:auto;max-height:645px;scrollbar-width:thin;scrollbar-color:#2b384c #0b1017}
-  .mcontent::-webkit-scrollbar{width:7px}
-  .mcontent::-webkit-scrollbar-thumb{background:#2b384c;border-radius:6px}
+  .tab:hover{border-color:var(--line2);color:#fff}
+  .tab.active{background:#e4f2fc;border-color:#f0f8ff;color:#09141e}
+
+  .mcontent{padding:0 11px 9px}
   .mpage{display:none}
   .mpage.active{display:block}
 
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px;margin-bottom:5px}
+  .grid2 .tog{margin-bottom:0}
+
   .tog{
-    width:100%;min-height:34px;border-radius:6px;border:1px solid #283346;background:#121822;
-    display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 9px 0 11px;
-    margin-bottom:4px;cursor:pointer;color:#edf4fd;font-size:13px;font-weight:600;text-align:left;
-    transition:border-color .14s, background .14s;
+    width:100%;min-height:30px;border:1px solid var(--line);border-radius:5px;background:#171c25;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:0 8px 0 10px;margin-bottom:4px;cursor:pointer;text-align:left;
+    color:#e9f0f8;font-size:12px;font-weight:600;transition:background .12s,border-color .12s;
   }
-  .tog:hover{border-color:#40536b;background:#151d29}
-  .tog[aria-pressed="true"]{background:#16547e;border-color:#4696cd}
-  .tog .lbl{display:flex;align-items:center;gap:7px;min-width:0}
-  .tog .new{font:800 8px/1 var(--mono);letter-spacing:.5px;color:#061521;background:#8fd8ff;border-radius:4px;padding:4px 5px}
+  .tog:hover{border-color:var(--line2);background:#1b222d}
+  .tog[aria-pressed="true"]{background:#15527a;border-color:#3c8cc0}
+  .tog .lbl{display:flex;align-items:center;gap:6px;min-width:0}
+  .tog .new{font:700 7.5px/1 var(--mono);letter-spacing:.4px;color:#09141e;background:#8fd3ff;border-radius:3px;padding:3px 4px}
   .pill{
-    flex:0 0 auto;min-width:46px;height:20px;border-radius:999px;display:grid;place-items:center;
-    background:#303a4c;color:#b3c0d1;font:800 9px/1 var(--mono);letter-spacing:.4px;
+    flex:0 0 auto;min-width:42px;height:18px;border-radius:999px;display:grid;place-items:center;
+    background:#303a4a;color:#aeb9c8;font:700 8.5px/1 var(--mono);
   }
-  .tog[aria-pressed="true"] .pill{background:#69c0ff;color:#061521}
-  .hint-row{margin:8px 2px 2px;color:#7f8fa5;font-size:11.5px;line-height:1.55}
-  .hint-row b{color:#bfe4ff;font-weight:600}
+  .tog[aria-pressed="true"] .pill{background:#73c3f5;color:#09141e}
 
-  .slider{margin:9px 0 7px}
-  .slider label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#aab8cb;font:700 10px/1.3 var(--mono);letter-spacing:.35px;margin-bottom:4px}
-  .slider output{color:#e8f4ff;font-weight:700}
-  input[type=range]{
-    -webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;
-  }
-  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:999px;background:#222d3e;border:1px solid #2e3b50}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;border-radius:50%;background:#f2f8ff;border:1px solid #a8cbea;margin-top:-5px;box-shadow:0 0 0 3px rgba(114,200,255,.14)}
-  input[type=range]::-moz-range-track{height:5px;border-radius:999px;background:#222d3e;border:1px solid #2e3b50}
-  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#f2f8ff;border:1px solid #a8cbea;box-shadow:0 0 0 3px rgba(114,200,255,.14)}
-
-  .seg-label{color:#aab8cb;font:700 10px/1.3 var(--mono);letter-spacing:.35px;margin:9px 0 4px 2px}
+  .seg-label,.slider label{color:#9eacbd;font:600 9.5px/1.3 var(--mono);letter-spacing:.25px}
+  .seg-label{margin:7px 0 4px 1px}
   .seg{display:flex;gap:4px;margin-bottom:5px}
-  .seg button{flex:1;height:26px;border-radius:5px;border:1px solid #263143;background:#0b1017;color:#aab8cb;font:800 9px/1 var(--mono);letter-spacing:.4px;cursor:pointer}
-  .seg button:hover{border-color:#40516a;color:#fff}
-  .seg button.active{background:#dff2ff;border-color:#effaff;color:#061521}
+  .seg button{flex:1;height:25px;border:1px solid var(--line);border-radius:5px;background:#0e1218;color:#aeb9c9;font:700 9px/1 var(--mono);cursor:pointer}
+  .seg button:hover{border-color:var(--line2);color:#fff}
+  .seg button.active{background:#e4f2fc;border-color:#f0f8ff;color:#09141e}
 
-  details.group{border:1px solid #263144;border-radius:6px;background:#0e141e;margin:7px 0}
-  details.group summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;color:#dbe9f9;font:700 10px/1.35 var(--mono);letter-spacing:.35px}
+  .sliders2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .sliders3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+  .slider{margin:6px 0 4px}
+  .slider label{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+  .slider output{color:#e6f1fb;font-weight:700}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:17px;background:transparent;cursor:pointer;display:block}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:9px;background:#263142;border:1px solid #303d51}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#eef6ff;border:1px solid #b7d3ec;margin-top:-4px}
+  input[type=range]::-moz-range-track{height:4px;border-radius:9px;background:#263142;border:1px solid #303d51}
+  input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#eef6ff;border:1px solid #b7d3ec}
+
+  .hint{color:var(--dim);font-size:10.5px;line-height:1.5;margin:5px 1px 2px}
+  .hint b{color:#a9c5de;font-weight:600}
+  .note{margin:6px 0 2px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#0f1319;color:#98a7b9;font:500 9.5px/1.5 var(--mono)}
+  .note b{color:#b9d9c2}
+
+  details.group{border:1px solid var(--line);border-radius:5px;background:#0f1319;margin:5px 0}
+  details.group summary{list-style:none;cursor:pointer;padding:7px 9px;color:#dbe7f4;font:600 10px/1.3 var(--mono);display:flex;justify-content:space-between;gap:10px}
   details.group summary::-webkit-details-marker{display:none}
-  details.group summary .sum{color:#7e90a8;font-weight:600;margin-left:auto;text-align:right;font-size:9px;letter-spacing:0}
-  details.group summary::before{content:"▸";color:#7cc7ff;font-size:10px;transition:transform .14s}
-  details.group[open] summary::before{transform:rotate(90deg)}
-  details.group .body{padding:5px 8px 9px;border-top:1px solid #1c2635}
+  details.group summary::before{content:"▸";color:var(--accent);margin-right:5px}
+  details.group[open] summary::before{content:"▾"}
+  details.group summary span{color:var(--dim);font-weight:500;margin-left:auto;text-align:right;font-size:9px}
+  details.group .body{padding:2px 8px 7px;border-top:1px solid var(--line)}
 
-  .btn-row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+  .btn-row{display:flex;gap:4px;margin:5px 0}
   .mbtn{
-    flex:1 1 130px;min-height:29px;border-radius:5px;border:1px solid #2b384c;background:#101722;
-    color:#dce8f6;font:700 10px/1.2 var(--mono);letter-spacing:.15px;padding:7px 9px;cursor:pointer;transition:.14s;
+    flex:1;min-height:27px;border:1px solid var(--line2);border-radius:5px;background:#161c25;
+    color:#dce8f4;font:600 9.5px/1.25 var(--mono);padding:5px 7px;cursor:pointer;
   }
-  .mbtn:hover{border-color:#50647e;background:#152031}
-  .mbtn.blue{background:#1c5f8f;border-color:#3d8dc3;color:#f2faff}
-  .mbtn.blue:hover{background:#2472a8}
-  .mbtn.purple{background:#4a3a78;border-color:#7463aa;color:#f4f0ff}
-  .mbtn.red{background:#6b252b;border-color:#9a4850;color:#ffeaea}
-  .mbtn.full{flex:1 1 100%}
+  .mbtn:hover{border-color:#50647d;background:#1b2430}
+  .mbtn.blue{background:#1a5a86;border-color:#3a86b9;color:#f1f9ff}
+  .mbtn.purple{background:#463a70;border-color:#6f61a0;color:#f4f0ff}
+  .mbtn.red{background:#62252b;border-color:#8d454d;color:#ffeded}
 
-  .selbar{margin:8px 0 6px;padding:8px 10px;border:1px solid #253246;border-radius:5px;background:#0f1520;color:#8fa1b8;font:700 10px/1.35 var(--mono);letter-spacing:.2px}
-  .selbar b{color:#cfeaff}
-  .itemgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:7px}
-  .item{border:1px solid #243044;border-radius:5px;background:#0d131d;color:#b8c6d9;padding:7px 5px;cursor:pointer;font:700 8.5px/1.2 var(--mono);letter-spacing:.25px;text-align:center}
-  .item small{display:block;color:#5f7087;margin-top:2px;font-size:8px}
-  .item:hover{border-color:#3c526e;color:#fff}
-  .item.selected{background:#dff2ff;border-color:#effaff;color:#061521}
-  .item.selected small{color:#3e5e78}
+  .selbar{margin:5px 0;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#0f1319;color:#8fa0b5;font:600 9.5px/1.3 var(--mono)}
+  .selbar b{color:#cae6fb}
+  .itemgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-bottom:4px}
+  .item{border:1px solid var(--line);border-radius:5px;background:#10151c;color:#b5c3d4;padding:6px 3px;cursor:pointer;font:700 8px/1.15 var(--mono);text-align:center}
+  .item:hover{border-color:var(--line2);color:#fff}
+  .item.selected{background:#e4f2fc;border-color:#f0f8ff;color:#09141e}
+  .item small{display:block;color:#5d6c80;margin-top:1px;font-size:7.5px}
+  .item.selected small{color:#42617c}
+  .items-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}
+  .items-actions .mbtn{width:100%}
 
-  .status-note{margin:8px 0 2px;padding:8px 10px;border-radius:5px;border:1px solid #213044;background:#0b1119;color:#8da0b7;font:600 10px/1.5 var(--mono)}
-  .status-note b{color:#9fe1a2}
+  .misc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;align-items:start}
+  .misc-grid details.group{margin-top:5px}
 
-  .mfoot{border-top:1px solid #1f2938;background:#080c12;padding:10px 13px 11px}
-  .last-action{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#8da0b7;font:600 10px/1.4 var(--mono);margin-bottom:7px}
-  .last-action b{color:#9bd8ff;font-weight:700}
-  .foot-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .foot-row small{color:#5f6e84;font:600 9px/1.4 var(--mono);letter-spacing:.2px}
-  .close-btn{border:1px solid #2b384b;border-radius:5px;background:#121a26;color:#d8e5f4;padding:7px 10px;cursor:pointer;font:700 9px/1 var(--mono);letter-spacing:.3px;white-space:nowrap}
-  .close-btn:hover{border-color:#536984}
+  .mfoot{border-top:1px solid var(--line);background:#0b0e13;padding:8px 11px 9px}
+  .last{display:flex;justify-content:space-between;gap:10px;color:#8190a3;font:500 9.5px/1.4 var(--mono);margin-bottom:6px}
+  .last b{color:#a9d5f4;font-weight:600}
+  .footrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .footrow small{color:#5c6879;font:500 8.5px/1.4 var(--mono)}
+  .close-btn{border:1px solid var(--line2);border-radius:5px;background:#151b24;color:#dce8f4;padding:6px 8px;cursor:pointer;font:600 8.5px/1 var(--mono);white-space:nowrap}
+  .close-btn:hover{border-color:#58708d}
 
   .menu-closed{
-    max-width:760px;min-height:250px;border:1px dashed #32445d;border-radius:10px;
-    background:radial-gradient(420px 180px at 50% 18%, rgba(56,117,167,.18), transparent 72%), #0c1119;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;text-align:center;padding:30px;
+    max-width:820px;min-height:190px;border:1px dashed var(--line2);border-radius:8px;background:var(--panel);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;
   }
-  .menu-closed h3{margin:0;font-size:19px;color:#eef7ff}
-  .menu-closed p{margin:0;color:#8e9fb5;font-size:13px;max-width:420px}
-  .keycap-btn{
-    display:inline-flex;align-items:center;gap:8px;border:1px solid #4d9dd5;border-radius:9px;
-    background:linear-gradient(180deg,#1f6d9f,#124466);color:#f1faff;padding:10px 18px;cursor:pointer;
-    font:800 11px/1 var(--mono);letter-spacing:.8px;box-shadow:0 5px 0 #0a2b42, 0 12px 28px rgba(0,0,0,.34);
-    transition:.12s;
+  .menu-closed h2{margin:0;font-size:16px}
+  .menu-closed p{margin:0;color:var(--muted);font-size:12px;max-width:380px}
+  .ybtn{
+    border:1px solid #4a93c7;border-radius:6px;background:#176194;color:#f0f9ff;
+    padding:8px 14px;cursor:pointer;font:700 10px/1 var(--mono);letter-spacing:.4px;
   }
-  .keycap-btn:hover{filter:brightness(1.08)}
-  .keycap-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0a2b42}
+  .ybtn:hover{background:#1d70a9}
+  .ybtn:active{transform:translateY(1px)}
 
-  .preview-side{display:grid;gap:12px;min-width:0}
-  .side-card{border:1px solid var(--line);border-radius:12px;padding:15px 16px;background:linear-gradient(160deg,rgba(17,24,36,.94),rgba(10,14,21,.96));min-width:0}
-  .side-card.highlight{border-color:rgba(114,200,255,.34);box-shadow:0 18px 44px rgba(0,0,0,.3)}
-  .side-card .tag{display:inline-block;color:#7cc9ff;font:700 9px/1 var(--mono);letter-spacing:1px;margin-bottom:8px}
-  .side-card h3{margin:0 0 7px;font-size:16px;line-height:1.25;color:#f4f9ff}
-  .side-card p{margin:0 0 10px;color:#95a4b9;font-size:12.5px;line-height:1.6}
-  .side-card p b{color:#d4e9fb;font-weight:600}
-  kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;border:1px solid #3b526c;border-bottom-width:3px;background:#142031;color:#e9f5ff;font:800 10px/1 var(--mono)}
-  .key-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font:700 10px/1 var(--mono);color:#8ea1b8}
-  .key-row .hint{margin-left:auto;color:#72c8ff}
-  .mini-cta{appearance:none;border:1px solid rgba(114,200,255,.32);border-radius:7px;background:rgba(31,88,128,.22);color:#c7eaff;font:700 10px/1 var(--mono);letter-spacing:.3px;padding:8px 10px;cursor:pointer}
-  .mini-cta:hover{background:rgba(40,108,154,.34);border-color:rgba(114,200,255,.58)}
-  .mini-cta span{margin-left:4px}
+  .under{margin:9px 2px 0;color:var(--dim);font-size:11px}
 
-  /* stereo ESP mock */
-  .eyes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-  .eye{position:relative;aspect-ratio:1.12;border-radius:7px;overflow:hidden;border:1px solid #223145;background:linear-gradient(#15273b 0 45%, #0a121c 45% 100%)}
-  .eye::before{content:"";position:absolute;left:0;right:0;top:45%;height:1px;background:rgba(140,207,255,.25)}
-  .eye .tag{position:absolute;left:7px;top:6px;color:#68829f;font:700 7px/1 var(--mono);letter-spacing:.5px}
-  .eye .floor{position:absolute;left:-20%;right:-20%;bottom:-25%;height:70%;background:repeating-linear-gradient(90deg,transparent 0 32px,rgba(102,160,220,.08) 32px 33px),repeating-linear-gradient(0deg,transparent 0 20px,rgba(102,160,220,.07) 20px 21px);transform:perspective(180px) rotateX(56deg)}
-  .box{position:absolute;width:27%;height:42%;border:1.5px solid var(--red);background:rgba(255,79,74,.075);border-radius:2px}
-  .box.team{border-color:var(--cyan);background:rgba(67,220,255,.06)}
-  .box::before{content:"";position:absolute;left:50%;top:-4px;width:5px;height:5px;border-radius:50%;background:var(--red);transform:translateX(-50%);box-shadow:0 0 7px var(--red)}
-  .box.team::before{background:var(--cyan);box-shadow:0 0 7px var(--cyan)}
-  .box .nm{position:absolute;left:50%;top:-17px;transform:translateX(-50%);color:#ffd6d4;font:700 7px/1 var(--mono);white-space:nowrap;text-shadow:0 1px 4px #000}
-  .box.team .nm{color:#c5f5ff}
-  .box .hp{position:absolute;left:-3px;bottom:8%;width:2px;height:55%;background:linear-gradient(var(--red) 70%, transparent 70%);border-radius:2px}
-  .eye .ring{position:absolute;left:44%;top:38%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1px solid rgba(70,255,140,.7);box-shadow:0 0 10px rgba(70,255,140,.25)}
-  .eye .cross{position:absolute;left:44%;top:38%;width:24px;height:24px;margin:-12px 0 0 -12px;pointer-events:none}
-  .eye .cross::before,.eye .cross::after{content:"";position:absolute;background:#53f296;box-shadow:0 0 5px rgba(83,242,150,.65)}
-  .eye .cross::before{left:11px;top:0;width:2px;height:24px;mask:linear-gradient(to bottom,#000 0 6px,transparent 6px 18px,#000 18px)}
-  .eye .cross::after{top:11px;left:0;height:2px;width:24px;mask:linear-gradient(to right,#000 0 6px,transparent 6px 18px,#000 18px)}
-  .eye .hud{position:absolute;left:7px;bottom:6px;color:#a5e8be;font:600 6.5px/1.5 var(--mono);background:rgba(4,10,15,.6);border:1px solid rgba(72,138,104,.28);border-radius:4px;padding:4px 5px}
-  .eye .hud b{color:#bfffd4}
-  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px;color:#8193a9;font:600 8.5px/1.4 var(--mono)}
-  .legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px}
+  /* ---------- side ---------- */
+  .side{display:grid;gap:12px;min-width:0}
+  .card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:13px 14px;min-width:0}
+  .card h2{margin:0 0 8px;color:#a9bbd0;font:700 9.5px/1.2 var(--mono);letter-spacing:.7px;text-transform:uppercase}
+  .card p{margin:0 0 8px;color:var(--muted);font-size:12px;line-height:1.55}
+  .card p:last-child{margin-bottom:0}
+  .card p b{color:#d3e4f5;font-weight:600}
+  .keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .keyrow span{color:var(--dim);font:600 9px/1.4 var(--mono)}
+  .keyrow .tip{margin-left:auto;color:#8bbfe6}
 
-  /* ---------- feature cards ---------- */
-  .feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .feature-card{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:13px;padding:18px 17px 17px;background:linear-gradient(165deg,rgba(17,24,36,.92),rgba(9,13,20,.95));min-height:232px}
-  .feature-card::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent 78%);opacity:.55}
-  .feature-card:nth-child(2)::before{background:linear-gradient(90deg,#9a8cff,transparent 78%)}
-  .feature-card:nth-child(3)::before{background:linear-gradient(90deg,#5ee08f,transparent 78%)}
-  .feature-card:nth-child(4)::before{background:linear-gradient(90deg,#ffd166,transparent 78%)}
-  .feature-card .num{display:block;color:#52657d;font:800 10px/1 var(--mono);letter-spacing:1px;margin-bottom:18px}
-  .feature-card h3{margin:0 0 8px;font-size:17px;line-height:1.2;color:#f2f8ff;letter-spacing:-.2px}
-  .feature-card p{margin:0;color:#93a2b7;font-size:12.5px;line-height:1.65}
-  .feature-card ul{margin:11px 0 0;padding:0;list-style:none;display:grid;gap:5px}
-  .feature-card li{position:relative;padding-left:13px;color:#8194ab;font:600 9.5px/1.45 var(--mono)}
-  .feature-card li::before{content:"";position:absolute;left:0;top:6px;width:5px;height:5px;border-radius:50%;background:#6bc6ff;box-shadow:0 0 7px rgba(107,198,255,.5)}
-  .feature-card code{color:#cfe9ff;font-family:var(--mono);font-size:10px}
+  .build-list{margin:0 0 9px;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#0f1319}
+  .build-list div{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .build-list div:last-child{border-bottom:0}
+  .build-list span:first-child{color:var(--dim);font:600 8.5px/1.4 var(--mono);letter-spacing:.4px;text-transform:uppercase}
+  .build-list span:last-child{color:#dbe9f7;font:600 9px/1.4 var(--mono);text-align:right;overflow-wrap:anywhere}
+  .hashbox{display:flex;gap:6px;align-items:center;margin-bottom:8px;padding:6px 7px;border:1px solid var(--line);border-radius:5px;background:#0f1319}
+  .hashbox code{flex:1;min-width:0;color:#9ed1f6;font:500 8px/1.45 var(--mono);word-break:break-all}
+  .copy{border:1px solid var(--line2);border-radius:4px;background:#171e28;color:#d9e8f7;font:600 8px/1 var(--mono);padding:6px;cursor:pointer}
+  .copy:hover{border-color:#58708d}
+  .small-note{color:var(--dim);font:500 9px/1.55 var(--mono)}
 
-  /* ---------- preserved features + build ---------- */
-  .two-col{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:20px;align-items:start}
-  .panel{border:1px solid var(--line);border-radius:13px;background:linear-gradient(165deg,rgba(17,24,36,.87),rgba(9,13,20,.94));padding:19px}
-  .panel h3{margin:0 0 12px;font-size:15px;color:#eef6ff}
-  .panel h3 small{display:block;margin-top:4px;color:#71839b;font:600 9px/1.4 var(--mono);letter-spacing:.4px;text-transform:uppercase}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip2{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #263449;border-radius:7px;background:#0e151f;color:#b9c9dc;font:600 10px/1.25 var(--mono);letter-spacing:.1px}
-  .chip2::before{content:"";width:5px;height:5px;border-radius:50%;background:#5e8fb9}
-  .chip2.green::before{background:var(--green)}
-  .chip2.blue::before{background:var(--accent)}
-  .chip2.purple::before{background:#a596ff}
-  .build-list{display:grid;gap:0;margin:0 0 14px;border:1px solid #202b3d;border-radius:9px;overflow:hidden;background:rgba(8,12,19,.55)}
-  .build-list .row{display:flex;justify-content:space-between;gap:14px;padding:10px 11px;border-bottom:1px solid #1d2838}
-  .build-list .row:last-child{border-bottom:0}
-  .build-list .k{color:#6f8097;font:700 9px/1.4 var(--mono);letter-spacing:.6px;text-transform:uppercase}
-  .build-list .v{color:#dceaf9;font:600 10px/1.45 var(--mono);text-align:right;overflow-wrap:anywhere}
-  .hash-row{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:9px 10px;border:1px solid #253449;border-radius:8px;background:#0a1018}
-  .hash-row code{flex:1;min-width:0;color:#9fd6ff;font:600 9px/1.5 var(--mono);word-break:break-all}
-  .copy-btn{border:1px solid #36506d;border-radius:6px;background:#122134;color:#d7edff;font:700 9px/1 var(--mono);padding:8px 9px;cursor:pointer;white-space:nowrap}
-  .copy-btn:hover{border-color:#6ba8d9;background:#17304b}
-  .steps{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
-  .steps li{display:flex;gap:10px;color:#95a5ba;font-size:12.5px;line-height:1.55}
-  .steps li b{color:#d2e6fa;font-weight:600}
-  .steps .n{flex:0 0 auto;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:#13263a;border:1px solid #2d4c6c;color:#93d4ff;font:800 9px/1 var(--mono)}
-  .note{padding:9px 10px;border-left:2px solid #3d8fc9;border-radius:0 7px 7px 0;background:rgba(25,64,95,.18);color:#8fb6d5;font:600 10px/1.55 var(--mono)}
+  .change-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .change-list li{position:relative;padding-left:12px;color:var(--muted);font-size:12px;line-height:1.5}
+  .change-list li::before{content:"";position:absolute;left:0;top:6px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .change-list b{color:#d4e5f5;font-weight:600}
 
-  /* ---------- footer ---------- */
-  .site-foot{border-top:1px solid var(--line);margin-top:58px;padding:24px 28px 32px;color:#66758b;font:600 10px/1.7 var(--mono)}
-  .foot-inner{max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
-  .foot-inner b{color:#96a9c0;font-weight:600}
-  .foot-inner a{color:#8ecfff;text-decoration:none}
-  .foot-inner a:hover{text-decoration:underline}
+  footer{margin-top:30px;padding-top:12px;border-top:1px solid var(--line);color:#5e6a7b;font:500 9.5px/1.6 var(--mono);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  footer a{color:#86bfe9;text-decoration:none}
+  footer a:hover{text-decoration:underline}
 
-  .toast{
-    position:fixed;left:50%;bottom:24px;z-index:50;transform:translate(-50%,18px);opacity:0;pointer-events:none;
-    padding:10px 14px;border-radius:9px;border:1px solid #3c5b7e;background:#101b28;color:#e9f5ff;
-    font:600 11px/1.4 var(--mono);box-shadow:0 16px 42px rgba(0,0,0,.5);transition:.2s ease;max-width:min(560px,90vw);
-  }
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-
-  @media(max-width:1080px){
-    .hero{grid-template-columns:1fr;padding-top:36px}
-    .hero-card{max-width:720px}
-    .preview-grid{grid-template-columns:1fr}
-    .preview-side{grid-template-columns:repeat(3,minmax(0,1fr));display:grid}
-    .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .two-col{grid-template-columns:1fr}
+  @media(max-width:1000px){
+    .layout{grid-template-columns:1fr}
+    .side{grid-template-columns:repeat(3,minmax(0,1fr));display:grid}
   }
   @media(max-width:760px){
-    .site-head{padding:14px 16px;align-items:flex-start}
-    .top-nav a:not(.gh){display:none}
-    main{padding:0 16px 42px}
-    .section{padding-top:54px}
-    .hero h1{letter-spacing:-1.4px}
-    .preview-side{grid-template-columns:1fr}
-    .feature-grid{grid-template-columns:1fr}
-    .feature-card{min-height:0}
-    .itemgrid{grid-template-columns:repeat(2,1fr)}
-    .menu-shell,.menu,.menu-closed{max-width:none}
-    .foot-inner{padding:0}
+    .wrap{padding:16px 14px 36px}
+    .side{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+    .sliders2,.sliders3{grid-template-columns:1fr}
+    .misc-grid{grid-template-columns:1fr}
+    .itemgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .items-actions{grid-template-columns:1fr}
+    .menu,.menu-closed{max-width:none}
   }
-  @media(prefers-reduced-motion:reduce){
-    html{scroll-behavior:auto}
-    *,*::before,*::after{transition:none !important;animation:none !important}
-  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<header class="site-head">
-  <a class="brand" href="#top" aria-label="THE WARRR 2.9 preview home">
-    <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M4.5 8.5h15M7 8.5l1.2 9h7.6l1.2-9M9 12.5h6M12 5v3.5"/><circle cx="12" cy="12.5" r="1.2"/></svg>
-    </span>
-    <span>
-      <span class="brand-name">THE WARRR <span>2.9</span></span>
-      <span class="brand-sub">OpenXR overlay preview</span>
-    </span>
-  </a>
-  <nav class="top-nav" aria-label="Page sections">
-    <a href="#live">LIVE MENU</a>
-    <a href="#whats-new">WHAT'S NEW</a>
-    <a href="#features">FEATURES</a>
-    <a href="#build">BUILD</a>
-    <a class="gh" href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">GITHUB ↗</a>
-  </nav>
-</header>
+  <header class="top">
+    <div class="brand"><b>THE WARRR 2.9</b><span>menu preview</span></div>
+    <nav class="nav" aria-label="Page">
+      <a href="#preview">Preview</a>
+      <a href="#build">Build</a>
+      <a href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">Source ↗</a>
+    </nav>
+  </header>
 
-<main id="top">
-
-  <!-- ================= HERO ================= -->
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <div class="eyebrow"><i></i> OPENXR OVERLAY · GAME 2.9 / MOD 1.29</div>
-      <h1 id="hero-title">Wider menu.<br><em>Silent aim.</em><br>Self-cleaning APK.</h1>
-      <p class="lede">
-        A live preview of the redesigned THE WARRR menu: a roomier left-hand panel with smaller type and controls,
-        left-<b>Y</b>-only toggling, and a new wallbang option in the aimbot tab. The APK now wipes stale data itself
-        on the first launch after an update.
-      </p>
-      <div class="hero-actions">
-        <a class="btn primary" href="#live">Try the live menu <span aria-hidden="true">↓</span></a>
-        <a class="btn ghost" href="#whats-new">See what changed</a>
-      </div>
-      <div class="hero-stats" aria-label="Build summary">
-        <div class="stat"><b>46/46</b><span>static patches</span></div>
-        <div class="stat"><b>1000×1280</b><span>menu cell</span></div>
-        <div class="stat"><b>LEFT Y</b><span>only menu toggle</span></div>
-        <div class="stat"><b>1×</b><span>cleanup per update</span></div>
-      </div>
+  <main>
+    <div class="intro">
+      <h1>Menu preview</h1>
+      <p>Interactive mock of the redesigned overlay panel. The controls work, and the panel height follows the active tab instead of using an inner scroll area.</p>
     </div>
 
-    <aside class="hero-card" aria-label="Current build snapshot">
-      <div class="hero-card-top">
-        <span>Build snapshot</span>
-        <span class="badge">STATIC VERIFY OK</span>
-      </div>
-      <div class="build-rows">
-        <div class="build-row"><span>Game</span><span>THE WARRR 2.9</span></div>
-        <div class="build-row"><span>Version</span><span id="heroVersion">v1.29 · code 29</span></div>
-        <div class="build-row"><span>Patches</span><span id="heroPatches">46 / 46 verified</span></div>
-        <div class="build-row"><span>APK size</span><span id="heroSize">231,222,395 bytes</span></div>
-        <div class="build-row"><span>Built</span><span id="heroBuilt">2026-12-27 13:52 UTC</span></div>
-      </div>
-      <div class="hero-chips">
-        <span class="chip">SELF-CLEANUP</span>
-        <span class="chip">WALLBANG</span>
-        <span class="chip">WIDER UI</span>
-        <span class="chip">Y-ONLY TOGGLE</span>
-      </div>
-    </aside>
-  </section>
+    <div class="layout">
 
-  <!-- ================= LIVE PREVIEW ================= -->
-  <section class="section" id="live" aria-labelledby="live-title">
-    <div class="section-head">
-      <span class="kicker">Live preview</span>
-      <h2 id="live-title">Click the menu. It behaves like the overlay.</h2>
-      <p>Tabs, toggles, sliders, groups and buttons work. Press <kbd>Y</kbd> or click the <b>LEFT Y</b> keycap to close and reopen the panel — no other controller button is bound to it.</p>
-    </div>
-
-    <div class="preview-grid">
-      <div class="menu-shell">
-        <div class="menu-caption">
-          <span>WARRR MENU · 1000 × 1280 CELL · 0.52 M WIDE</span>
-          <span class="live">INTERACTIVE</span>
+      <!-- ================= MENU ================= -->
+      <section class="preview" id="preview" aria-label="Interactive menu preview">
+        <div class="caption">
+          <span>WIDER LAYOUT · 2 COLUMNS · AUTO HEIGHT</span>
+          <span>INTERACTIVE</span>
         </div>
 
-        <div class="menu" id="menu" aria-label="THE WARRR interactive menu preview">
-          <div class="mhead">
-            <b>THE WARRR</b>
-            <span id="fpsLabel">72 FPS · 2.9</span>
-          </div>
+        <div class="menu" id="menu">
+          <div class="mhead"><b>THE WARRR</b><span>2.9</span></div>
 
           <nav class="tabs" role="tablist" aria-label="Menu tabs">
             <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="visuals">VISUALS</button>
@@ -471,81 +263,91 @@
             <button class="tab" type="button" role="tab" aria-selected="false" data-tab="misc">MISC</button>
           </nav>
 
-          <div class="mcontent" id="menuContent">
+          <div class="mcontent">
 
             <!-- VISUALS -->
             <section class="mpage active" data-page="visuals" role="tabpanel">
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">ESP</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">TEAM CHECK</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">BOXES</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">NAMES</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">DISTANCE</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">K/D INFO</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">HEAD MARKER</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="false"><span class="lbl">SNAPLINES</span><span class="pill">OFF</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">LOCAL HUD</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">GREEN HIT CROSSHAIR</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">AIM FOV RING (AROUND CROSSHAIR)</span><span class="pill">ON</span></button>
+              <div class="grid2">
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">ESP</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">TEAM CHECK</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">BOXES</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">NAMES</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">DISTANCE</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">K/D INFO</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">HEAD MARKER</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="false"><span class="lbl">SNAPLINES</span><span class="pill">OFF</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">LOCAL HUD</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">GREEN HIT CROSSHAIR</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">AIM FOV RING</span><span class="pill">ON</span></button>
+              </div>
               <div class="slider">
                 <label for="espRange"><span>MAX DISTANCE</span><output id="outEspRange">150 m</output></label>
-                <input id="espRange" type="range" min="10" max="300" step="5" value="150" data-suffix=" m">
+                <input id="espRange" type="range" min="10" max="300" step="5" value="150" data-output="outEspRange" data-suffix=" m">
               </div>
-              <div class="hint-row">Menu toggle: <b>LEFT Y only</b>. Enemies RED · teammates CYAN · crosshair = muzzle hit point.</div>
+              <div class="hint">Menu toggle: <b>LEFT Y only</b>. Enemies red, teammates cyan, crosshair at the muzzle hit point.</div>
             </section>
 
             <!-- AIMBOT -->
             <section class="mpage" data-page="aimbot" role="tabpanel">
-              <button class="tog" type="button" aria-pressed="false"><span class="lbl">AIMBOT</span><span class="pill">OFF</span></button>
-              <button class="tog tog-new" type="button" aria-pressed="false"><span class="lbl">SILENT AIM (SHOOT THROUGH WALLS) <span class="new">NEW</span></span><span class="pill">OFF</span></button>
+              <div class="grid2">
+                <button class="tog" type="button" aria-pressed="false"><span class="lbl">AIMBOT</span><span class="pill">OFF</span></button>
+                <button class="tog" type="button" aria-pressed="false"><span class="lbl">SILENT AIM (WALLS) <span class="new">NEW</span></span><span class="pill">OFF</span></button>
+                <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">TARGET HEAD</span><span class="pill">ON</span></button>
+                <button class="tog" type="button" aria-pressed="false"><span class="lbl">ONLY WHILE TRIGGER</span><span class="pill">OFF</span></button>
+                <button class="tog" type="button" aria-pressed="true"><span class="lbl">IGNORE TEAMMATES</span><span class="pill">ON</span></button>
+              </div>
               <div class="seg-label">PRIORITY</div>
-              <div class="seg" role="group" aria-label="Aim priority">
+              <div class="seg" role="group" aria-label="Priority">
                 <button type="button" class="active">CROSSHAIR</button>
                 <button type="button">NEAREST</button>
               </div>
-              <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">TARGET HEAD</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="true"><span class="lbl">IGNORE TEAMMATES</span><span class="pill">ON</span></button>
-              <button class="tog" type="button" aria-pressed="false"><span class="lbl">ONLY WHILE TRIGGER</span><span class="pill">OFF</span></button>
-              <div class="slider">
-                <label for="aimFov"><span>FOV CONE</span><output id="outAimFov">14.0 deg</output></label>
-                <input id="aimFov" type="range" min="1" max="60" step="0.5" value="14" data-suffix=" deg" data-decimals="1">
+              <div class="sliders3">
+                <div class="slider">
+                  <label for="aimFov"><span>FOV CONE</span><output id="outAimFov">14.0 deg</output></label>
+                  <input id="aimFov" type="range" min="1" max="60" step="0.5" value="14" data-output="outAimFov" data-suffix=" deg" data-decimals="1">
+                </div>
+                <div class="slider">
+                  <label for="aimRange"><span>MAX RANGE</span><output id="outAimRange">90 m</output></label>
+                  <input id="aimRange" type="range" min="5" max="150" step="5" value="90" data-output="outAimRange" data-suffix=" m">
+                </div>
+                <div class="slider">
+                  <label for="aimSmooth"><span>MUZZLE SMOOTH</span><output id="outAimSmooth">1.0x</output></label>
+                  <input id="aimSmooth" type="range" min="1" max="10" step="0.1" value="1" data-output="outAimSmooth" data-suffix="x" data-decimals="1">
+                </div>
               </div>
-              <div class="slider">
-                <label for="aimRange"><span>MAX RANGE</span><output id="outAimRange">90 m</output></label>
-                <input id="aimRange" type="range" min="5" max="150" step="5" value="90" data-suffix=" m">
-              </div>
-              <div class="slider">
-                <label for="aimSmooth"><span>MUZZLE SMOOTH</span><output id="outAimSmooth">1.0x</output></label>
-                <input id="aimSmooth" type="range" min="1" max="10" step="0.1" value="1" data-suffix="x" data-decimals="1">
-              </div>
-              <div class="status-note" id="aimLockNote">LOCK: <b>none inside FOV</b> — enable AIMBOT and SILENT AIM to preview the wallbang path.</div>
-              <div class="hint-row"><b>What wallbang does:</b> bypasses the world raycast inside the game's hitscan check so locked shots can reach targets behind walls within gun range.</div>
+              <div class="note" id="aimLockNote">LOCK: <b>none inside FOV</b> — enable AIMBOT to try the silent aim preview.</div>
+              <div class="hint"><b>Silent aim (walls):</b> bypasses the hitscan world raycast so shots reach targets behind walls within gun range. Off restores vanilla wall blocking.</div>
             </section>
 
             <!-- SPAWNER -->
             <section class="mpage" data-page="spawner" role="tabpanel">
               <button class="tog" type="button" aria-pressed="true"><span class="lbl">RAY + SPIRAL PREVIEW</span><span class="pill">ON</span></button>
               <details class="group" open>
-                <summary>PREVIEW STYLE <span class="sum">range · speed · hand slot</span></summary>
+                <summary>Preview style <span>range · speed · slot</span></summary>
                 <div class="body">
-                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">POINTER RAY</span><span class="pill">ON</span></button>
-                  <button class="tog" type="button" aria-pressed="true"><span class="lbl">ANIMATED SPIRAL</span><span class="pill">ON</span></button>
+                  <div class="grid2">
+                    <button class="tog" type="button" aria-pressed="true"><span class="lbl">POINTER RAY</span><span class="pill">ON</span></button>
+                    <button class="tog" type="button" aria-pressed="true"><span class="lbl">ANIMATED SPIRAL</span><span class="pill">ON</span></button>
+                  </div>
                   <div class="seg-label">GIVE SLOT</div>
                   <div class="seg" role="group" aria-label="Give slot">
                     <button type="button">SLOT 0</button>
                     <button type="button" class="active">SLOT 1</button>
                   </div>
-                  <div class="slider">
-                    <label for="spawnRange"><span>POINTER RANGE</span><output id="outSpawnRange">25 m</output></label>
-                    <input id="spawnRange" type="range" min="3" max="60" step="1" value="25" data-suffix=" m">
-                  </div>
-                  <div class="slider">
-                    <label for="spawnSpin"><span>SPIRAL SPEED</span><output id="outSpawnSpin">1.00x</output></label>
-                    <input id="spawnSpin" type="range" min="0.1" max="3" step="0.05" value="1" data-suffix="x" data-decimals="2">
-                  </div>
-                  <div class="slider">
-                    <label for="spawnSize"><span>SPIRAL SIZE</span><output id="outSpawnSize">1.00x</output></label>
-                    <input id="spawnSize" type="range" min="0.3" max="2.5" step="0.05" value="1" data-suffix="x" data-decimals="2">
+                  <div class="sliders3">
+                    <div class="slider">
+                      <label for="spawnRange"><span>POINTER RANGE</span><output id="outSpawnRange">25 m</output></label>
+                      <input id="spawnRange" type="range" min="3" max="60" step="1" value="25" data-output="outSpawnRange" data-suffix=" m">
+                    </div>
+                    <div class="slider">
+                      <label for="spawnSpin"><span>SPIRAL SPEED</span><output id="outSpawnSpin">1.00x</output></label>
+                      <input id="spawnSpin" type="range" min="0.1" max="3" step="0.05" value="1" data-output="outSpawnSpin" data-suffix="x" data-decimals="2">
+                    </div>
+                    <div class="slider">
+                      <label for="spawnSize"><span>SPIRAL SIZE</span><output id="outSpawnSize">1.00x</output></label>
+                      <input id="spawnSize" type="range" min="0.3" max="2.5" step="0.05" value="1" data-output="outSpawnSize" data-suffix="x" data-decimals="2">
+                    </div>
                   </div>
                 </div>
               </details>
@@ -560,15 +362,15 @@
                 <button class="item" type="button" data-name="MINIGUN" data-type="6">MINIGUN<small>6</small></button>
                 <button class="item" type="button" data-name="ROCKET" data-type="7">ROCKET<small>7</small></button>
               </div>
-              <div class="btn-row">
-                <button class="mbtn blue full" type="button" data-action="spawn">SPAWN AT POINTER (ALL) [A]</button>
+              <div class="items-actions">
+                <button class="mbtn blue" type="button" data-action="spawn">SPAWN AT POINTER (ALL) [A]</button>
                 <button class="mbtn" type="button" data-action="spawn" data-mode="give hand">GIVE TO HAND</button>
                 <button class="mbtn" type="button" data-action="spawn" data-mode="give belly">GIVE TO BELLY</button>
                 <button class="mbtn" type="button" data-action="spawn" data-mode="rocket">ROCKET AT POINTER</button>
                 <button class="mbtn purple" type="button" data-action="spawn" data-mode="mimic">SPAWN MIMIC (LOCAL)</button>
                 <button class="mbtn" type="button" data-action="reset">RESET SELECTION</button>
               </div>
-              <div class="hint-row">POINTER: <b>6.4 m on surface</b> · network-spawned world guns persist and refresh for remote clients.</div>
+              <div class="hint">POINTER: <b>6.4 m on surface</b>. Network-spawned guns persist and refresh for remote clients.</div>
             </section>
 
             <!-- MISC -->
@@ -580,81 +382,88 @@
               </div>
 
               <details class="group" open>
-                <summary>WEAPON <span class="sum" id="weaponSum">rapid off · inf off · 1.0x dmg</span></summary>
+                <summary>Weapon <span id="weaponSum">rapid off · inf off · 1.0x dmg</span></summary>
                 <div class="body">
-                  <button class="tog" type="button" aria-pressed="false" data-role="rapid"><span class="lbl">RAPID FIRE</span><span class="pill">OFF</span></button>
-                  <div class="slider">
-                    <label for="fireDelay"><span>FIRE DELAY (LOWER = FASTER)</span><output id="outFireDelay">0.035 s</output></label>
-                    <input id="fireDelay" type="range" min="0.010" max="0.250" step="0.005" value="0.035" data-suffix=" s" data-decimals="3">
+                  <div class="grid2">
+                    <button class="tog" type="button" aria-pressed="false" data-role="rapid"><span class="lbl">RAPID FIRE</span><span class="pill">OFF</span></button>
+                    <button class="tog" type="button" aria-pressed="false" data-role="infammo"><span class="lbl">INFINITE AMMO</span><span class="pill">OFF</span></button>
+                    <button class="tog" type="button" aria-pressed="false" data-role="autoshoot"><span class="lbl">AUTO SHOOT</span><span class="pill">OFF</span></button>
+                    <button class="tog" type="button" aria-pressed="true" data-role="norecoil"><span class="lbl">NO RECOIL</span><span class="pill">ON</span></button>
+                    <button class="tog" type="button" aria-pressed="true" data-role="nospread"><span class="lbl">NO SPREAD</span><span class="pill">ON</span></button>
+                    <button class="mbtn" type="button" data-action="refill" style="min-height:30px;font-size:9.5px">REFILL HELD GUN</button>
                   </div>
-                  <button class="tog" type="button" aria-pressed="false" data-role="infammo"><span class="lbl">INFINITE AMMO</span><span class="pill">OFF</span></button>
-                  <button class="tog" type="button" aria-pressed="false" data-role="autoshoot"><span class="lbl">AUTO SHOOT (NEEDS AIMBOT)</span><span class="pill">OFF</span></button>
-                  <button class="tog" type="button" aria-pressed="true" data-role="norecoil"><span class="lbl">NO RECOIL</span><span class="pill">ON</span></button>
-                  <button class="tog" type="button" aria-pressed="true" data-role="nospread"><span class="lbl">NO SPREAD</span><span class="pill">ON</span></button>
-                  <div class="slider">
-                    <label for="dmgMult"><span>DAMAGE</span><output id="outDmgMult">1.0x</output></label>
-                    <input id="dmgMult" type="range" min="1" max="50" step="0.5" value="1" data-suffix="x" data-decimals="1">
+                  <div class="sliders2">
+                    <div class="slider">
+                      <label for="fireDelay"><span>FIRE DELAY</span><output id="outFireDelay">0.035 s</output></label>
+                      <input id="fireDelay" type="range" min="0.010" max="0.250" step="0.005" value="0.035" data-output="outFireDelay" data-suffix=" s" data-decimals="3">
+                    </div>
+                    <div class="slider">
+                      <label for="dmgMult"><span>DAMAGE</span><output id="outDmgMult">1.0x</output></label>
+                      <input id="dmgMult" type="range" min="1" max="50" step="0.5" value="1" data-output="outDmgMult" data-suffix="x" data-decimals="1">
+                    </div>
+                    <div class="slider">
+                      <label for="knockback"><span>KNOCKBACK</span><output id="outKnockback">1.0x</output></label>
+                      <input id="knockback" type="range" min="1" max="20" step="0.5" value="1" data-output="outKnockback" data-suffix="x" data-decimals="1">
+                    </div>
+                    <div class="slider">
+                      <label for="gunRange"><span>GUN RANGE</span><output id="outGunRange">1.0x</output></label>
+                      <input id="gunRange" type="range" min="1" max="10" step="0.25" value="1" data-output="outGunRange" data-suffix="x" data-decimals="2">
+                    </div>
+                    <div class="slider">
+                      <label for="extraPellets"><span>EXTRA PELLETS</span><output id="outExtraPellets">0</output></label>
+                      <input id="extraPellets" type="range" min="0" max="20" step="1" value="0" data-output="outExtraPellets">
+                    </div>
                   </div>
-                  <div class="slider">
-                    <label for="knockback"><span>KNOCKBACK</span><output id="outKnockback">1.0x</output></label>
-                    <input id="knockback" type="range" min="1" max="20" step="0.5" value="1" data-suffix="x" data-decimals="1">
-                  </div>
-                  <div class="slider">
-                    <label for="gunRange"><span>GUN RANGE</span><output id="outGunRange">1.0x</output></label>
-                    <input id="gunRange" type="range" min="1" max="10" step="0.25" value="1" data-suffix="x" data-decimals="2">
-                  </div>
-                  <div class="slider">
-                    <label for="extraPellets"><span>EXTRA PELLETS</span><output id="outExtraPellets">0</output></label>
-                    <input id="extraPellets" type="range" min="0" max="20" step="1" value="0">
-                  </div>
-                  <div class="btn-row"><button class="mbtn full" type="button" data-action="refill">REFILL HELD GUN</button></div>
                 </div>
               </details>
 
-              <details class="group">
-                <summary>MOVEMENT <span class="sum">speed 1.0x · jump 1.0x · fly off</span></summary>
-                <div class="body">
-                  <div class="slider">
-                    <label for="speedMult"><span>SPEED</span><output id="outSpeedMult">1.00x</output></label>
-                    <input id="speedMult" type="range" min="1" max="5" step="0.05" value="1" data-suffix="x" data-decimals="2">
+              <div class="misc-grid">
+                <details class="group" open>
+                  <summary>Movement <span>speed · jump · fly</span></summary>
+                  <div class="body">
+                    <div class="sliders2">
+                      <div class="slider">
+                        <label for="speedMult"><span>SPEED</span><output id="outSpeedMult">1.00x</output></label>
+                        <input id="speedMult" type="range" min="1" max="5" step="0.05" value="1" data-output="outSpeedMult" data-suffix="x" data-decimals="2">
+                      </div>
+                      <div class="slider">
+                        <label for="jumpMult"><span>JUMP POWER</span><output id="outJumpMult">1.00x</output></label>
+                        <input id="jumpMult" type="range" min="1" max="5" step="0.05" value="1" data-output="outJumpMult" data-suffix="x" data-decimals="2">
+                      </div>
+                      <div class="slider">
+                        <label for="longArms"><span>LONG ARMS</span><output id="outLongArms">1.00x</output></label>
+                        <input id="longArms" type="range" min="1" max="3" step="0.05" value="1" data-output="outLongArms" data-suffix="x" data-decimals="2">
+                      </div>
+                    </div>
+                    <div class="grid2">
+                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">NO STICK DRIFT</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">FLY (MOD TOOLS)</span><span class="pill">OFF</span></button>
+                    </div>
                   </div>
-                  <div class="slider">
-                    <label for="jumpMult"><span>JUMP POWER</span><output id="outJumpMult">1.00x</output></label>
-                    <input id="jumpMult" type="range" min="1" max="5" step="0.05" value="1" data-suffix="x" data-decimals="2">
-                  </div>
-                  <div class="slider">
-                    <label for="longArms"><span>LONG ARMS</span><output id="outLongArms">1.00x</output></label>
-                    <input id="longArms" type="range" min="1" max="3" step="0.05" value="1" data-suffix="x" data-decimals="2">
-                  </div>
-                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">NO STICK DRIFT</span><span class="pill">OFF</span></button>
-                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">FLY (MOD TOOLS)</span><span class="pill">OFF</span></button>
-                </div>
-              </details>
+                </details>
 
-              <details class="group">
-                <summary>PLAYER &amp; CHAOS <span class="sum">auto heal · audio · network loops</span></summary>
-                <div class="body">
-                  <button class="tog" type="button" aria-pressed="false" data-role="autoheal"><span class="lbl">AUTO HEAL (KEEP HP FULL)</span><span class="pill">OFF</span></button>
-                  <div class="slider">
-                    <label for="gameVol"><span>IN-GAME AUDIO (SFX / MUSIC)</span><output id="outGameVol">100%</output></label>
-                    <input id="gameVol" type="range" min="0" max="100" step="1" value="100" data-suffix="%">
+                <details class="group" open>
+                  <summary>Player &amp; chaos <span>heal · audio · loops</span></summary>
+                  <div class="body">
+                    <div class="grid2">
+                      <button class="tog" type="button" aria-pressed="false" data-role="autoheal"><span class="lbl">AUTO HEAL</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">JUMPSCARE LOOP</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">DAMAGE ALL LOOP</span><span class="pill">OFF</span></button>
+                      <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO AURA DAMAGE</span><span class="pill">OFF</span></button>
+                    </div>
+                    <div class="slider">
+                      <label for="gameVol"><span>IN-GAME AUDIO</span><output id="outGameVol">100%</output></label>
+                      <input id="gameVol" type="range" min="0" max="100" step="1" value="100" data-output="outGameVol" data-suffix="%">
+                    </div>
                   </div>
-                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">JUMPSCARE LOOP</span><span class="pill">OFF</span></button>
-                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">DAMAGE ALL LOOP</span><span class="pill">OFF</span></button>
-                  <button class="tog" type="button" aria-pressed="false"><span class="lbl">AUTO AURA DAMAGE</span><span class="pill">OFF</span></button>
-                </div>
-              </details>
-              <div class="hint-row">This is a preview. In-game network actions route through the real game methods and report back in the last-action line.</div>
+                </details>
+              </div>
             </section>
-
           </div>
 
           <div class="mfoot">
-            <div class="last-action">
-              <span>Holding <b>GLOCK 17</b></span>
-              <span id="lastAction">ready</span>
-            </div>
-            <div class="foot-row">
+            <div class="last"><span>Holding <b>GLOCK 17</b></span><span id="lastAction">ready</span></div>
+            <div class="footrow">
               <small id="stateLine">HP 100 · TEAM 1 · K/D 4/1 · PLAYERS 4 · ITEMS 8</small>
               <button class="close-btn" type="button" id="closeMenuBtn">CLOSE MENU</button>
             </div>
@@ -662,230 +471,83 @@
         </div>
 
         <div class="menu-closed" id="menuClosed" hidden>
-          <h3>Menu closed</h3>
-          <p>Left Y is the only toggle. No MENU, X or B binding can reopen this panel.</p>
-          <button class="keycap-btn" type="button" id="reopenBtn">LEFT Y · OPEN MENU</button>
-          <p style="font-size:11px;color:#6f8198">Tip: you can also press the <kbd>Y</kbd> key on your keyboard.</p>
+          <h2>Menu closed</h2>
+          <p>Left Y is the only menu toggle. Press Y on the keyboard or use the button below.</p>
+          <button class="ybtn" type="button" id="reopenBtn">LEFT Y · OPEN MENU</button>
         </div>
-      </div>
+        <p class="under">Panel height changes with the active tab, like the in-headset panel. No inner scrolling.</p>
+      </section>
 
-      <aside class="preview-side">
-        <div class="side-card highlight">
-          <div class="card-top" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px">
-            <span class="tag" style="margin:0">TOGGLE</span>
-            <kbd>Y</kbd>
-          </div>
-          <h3>Only left Y opens and closes the menu.</h3>
-          <p>All extra menu bindings were removed, along with the old button selector in VISUALS. The right <b>A</b> button still drives the spawner shortcut when the spawner tab is active.</p>
-          <div class="key-row">
-            <button class="keycap-btn" type="button" id="yKeyBtn" style="padding:8px 12px">LEFT Y</button>
+      <!-- ================= SIDE ================= -->
+      <aside class="side">
+        <section class="card">
+          <h2>Menu toggle</h2>
+          <p><b>Left Y only.</b> MENU, X and B bindings were removed.</p>
+          <div class="keyrow">
+            <button class="ybtn" type="button" id="yKeyBtn">LEFT Y</button>
             <span>toggle menu</span>
-            <span class="hint">click or press Y →</span>
+            <span class="tip">click or press Y</span>
           </div>
-        </div>
+        </section>
 
-        <div class="side-card">
-          <span class="tag">AIMBOT · NEW</span>
-          <h3>Silent aim, through walls.</h3>
-          <p>With <b>SILENT AIM (SHOOT THROUGH WALLS)</b> enabled, the hitscan world raycast is bypassed at runtime. Targets behind walls can be hit within gun range; turning the toggle off restores the original instruction.</p>
-          <button class="mini-cta" type="button" data-goto-tab="aimbot">Open AIMBOT tab <span>→</span></button>
-        </div>
+        <section class="card" id="build">
+          <h2>Build</h2>
+          <div class="build-list">
+            <div><span>Version</span><span id="buildVersion">1.29 / code 29</span></div>
+            <div><span>Patches</span><span id="buildPatches">46 / 46 verified</span></div>
+            <div><span>Size</span><span id="buildSize">231,222,395 bytes</span></div>
+            <div><span>Built</span><span id="buildTime">2026-12-27 13:52 UTC</span></div>
+          </div>
+          <div class="hashbox">
+            <code id="buildHash">a3f649f1b44e34ae26e1be9f7e7692731a666b1b12ab345a0ebae592b8e984b2</code>
+            <button class="copy" type="button" id="copyHash">COPY</button>
+          </div>
+          <p class="small-note">Local build: war/THE_WARRR_2.9_stealth.apk. On first launch after an APK replacement, the APK wipes old app data once, then skips cleanup on later launches.</p>
+        </section>
 
-        <div class="side-card">
-          <span class="tag">ESP SNAPSHOT</span>
-          <div class="eyes" aria-label="Stereo ESP overlay mockup">
-            <div class="eye">
-              <span class="tag">LEFT EYE</span>
-              <div class="floor"></div>
-              <div class="box" style="left:18%;top:25%"><span class="nm">VECTOR</span><span class="hp"></span></div>
-              <div class="box team" style="left:61%;top:31%;height:36%"><span class="nm">NOVA</span><span class="hp" style="background:var(--cyan)"></span></div>
-              <div class="box" style="left:41%;top:38%;width:20%;height:31%"><span class="nm">GHOST</span><span class="hp"></span></div>
-              <div class="ring"></div><div class="cross"></div>
-              <div class="hud"><b>● AIM LOCK</b> VECTOR 4.2°<br>HP 100 · TEAM 1 · K/D 4/1</div>
-            </div>
-            <div class="eye">
-              <span class="tag">RIGHT EYE</span>
-              <div class="floor"></div>
-              <div class="box" style="left:13%;top:25%"><span class="nm">VECTOR</span><span class="hp"></span></div>
-              <div class="box team" style="left:67%;top:31%;height:36%"><span class="nm">NOVA</span><span class="hp" style="background:var(--cyan)"></span></div>
-              <div class="box" style="left:39%;top:38%;width:20%;height:31%"><span class="nm">GHOST</span><span class="hp"></span></div>
-              <div class="ring"></div><div class="cross"></div>
-              <div class="hud"><b>● AIM LOCK</b> VECTOR 4.2°<br>SPAWN PREVIEW · M4A1 · 6.4m</div>
-            </div>
-          </div>
-          <div class="legend">
-            <span><i style="background:var(--red)"></i>ENEMY · RED</span>
-            <span><i style="background:var(--cyan)"></i>TEAMMATE · CYAN</span>
-            <span><i style="background:var(--green)"></i>MUZZLE RAY / FOV</span>
-          </div>
-        </div>
+        <section class="card">
+          <h2>Changes</h2>
+          <ul class="change-list">
+            <li><b>APK self-cleanup:</b> clears old internal and external app data once per new APK.</li>
+            <li><b>Silent aim (walls):</b> new AIMBOT toggle; bypasses the hitscan world raycast.</li>
+            <li><b>Wider compact menu:</b> two-column controls and auto height, no scrolling.</li>
+            <li><b>Left Y only:</b> one menu toggle, no extra button bindings.</li>
+          </ul>
+        </section>
       </aside>
     </div>
-  </section>
+  </main>
 
-  <!-- ================= WHAT'S NEW ================= -->
-  <section class="section" id="whats-new" aria-labelledby="new-title">
-    <div class="section-head">
-      <span class="kicker">What's new</span>
-      <h2 id="new-title">Four changes in this build.</h2>
-      <p>Everything here is in the rebuilt 2.9 APK. Earlier fixes — including the launch-crash Armory branch fix, team-check correction and network-spawned guns — stay in place.</p>
-    </div>
-
-    <div class="feature-grid">
-      <article class="feature-card">
-        <span class="num">01 / SELF-CLEANUP</span>
-        <h3>The APK cleans up after older builds.</h3>
-        <p>On the first launch after the APK changes, the layer wipes stale app data from the previous install — no PC-side uninstall or <code>rm -rf</code> required.</p>
-        <ul>
-          <li>Fingerprints the installed <code>base.apk</code></li>
-          <li>Runs once, then stores a private marker</li>
-          <li>Clears internal data, cache, prefs, DBs</li>
-          <li>Clears external data / obb / media</li>
-        </ul>
-      </article>
-
-      <article class="feature-card">
-        <span class="num">02 / SILENT AIM</span>
-        <h3>Shoot through walls when it's on.</h3>
-        <p>A new <code>SILENT AIM (SHOOT THROUGH WALLS)</code> toggle in AIMBOT patches the hitscan world raycast inside <code>WarNet.$afpCtN</code>.</p>
-        <ul>
-          <li>Targets behind walls inside gun range</li>
-          <li>Runtime patch, restores on toggle off</li>
-          <li>Works with existing silent muzzle aim</li>
-          <li>Also switched on by RAGE MODE</li>
-        </ul>
-      </article>
-
-      <article class="feature-card">
-        <span class="num">03 / SLEEKER UI</span>
-        <h3>Wider panel, smaller controls.</h3>
-        <p>The menu cell is now <code>1000×1280</code> and <code>0.52 m</code> wide, up from <code>720×1280</code> at <code>0.34 m</code>. Rows are shorter and corners tighter so controls no longer bunch together.</p>
-        <ul>
-          <li>Body type 24px → 18px equivalent</li>
-          <li>Toggle rows 44px → 32px equivalent</li>
-          <li>Corners 16px → 8px, tighter padding</li>
-          <li>More horizontal room for labels and sliders</li>
-        </ul>
-      </article>
-
-      <article class="feature-card">
-        <span class="num">04 / ONE BUTTON</span>
-        <h3>Left Y is the only toggle.</h3>
-        <p>The menu button selector is gone. MENU, X and right-B bindings were removed entirely; the poller only watches left Y.</p>
-        <ul>
-          <li>Y edge opens when closed</li>
-          <li>Y edge closes when open</li>
-          <li>No MENU / X / B menu actions</li>
-          <li>Spawner right-A shortcut unchanged</li>
-        </ul>
-      </article>
-    </div>
-  </section>
-
-  <!-- ================= FEATURES + BUILD ================= -->
-  <section class="section" id="features" aria-labelledby="features-title">
-    <div class="section-head">
-      <span class="kicker">Also in the build</span>
-      <h2 id="features-title">The rest of the loadout.</h2>
-      <p>Existing modules remain wired to the game's own methods and state. Static verification covers all 46 binary patches.</p>
-    </div>
-
-    <div class="two-col">
-      <div class="panel">
-        <h3>Preserved modules <small>previous fixes still included</small></h3>
-        <div class="chips">
-          <span class="chip2 green">God-mode pickup fix</span>
-          <span class="chip2 green">Team-check fix (team 0)</span>
-          <span class="chip2 blue">Network-spawned persistent guns</span>
-          <span class="chip2 blue">Network-synced remote damage &amp; auras</span>
-          <span class="chip2 purple">Rapid fire / full-auto fix</span>
-          <span class="chip2 purple">Armory fade-cull skip (crash fix)</span>
-          <span class="chip2">ESP: boxes, names, distance, K/D, head marker</span>
-          <span class="chip2">Aimbot: FOV cone, priority, auto shoot</span>
-          <span class="chip2">Spawner: at pointer, give, belly, mimic, rocket</span>
-          <span class="chip2">Private-room code join / create</span>
-          <span class="chip2">Badge &amp; rank spoof</span>
-          <span class="chip2">Chaos loops: jumpscare, smite, gift, damage</span>
-          <span class="chip2">Movement: speed, jump, long arms, fly</span>
-          <span class="chip2">Staff panel unlocked / anti-kick defenses</span>
-        </div>
-        <div class="note" style="margin-top:14px">Runtime behavior still needs on-device testing before calling it verified — the headset was not connected and nothing was installed during this build.</div>
-      </div>
-
-      <aside class="panel" id="build">
-        <h3>Build details <small>current local artifact</small></h3>
-        <div class="build-list">
-          <div class="row"><span class="k">APK</span><span class="v">THE_WARRR_2.9_stealth.apk</span></div>
-          <div class="row"><span class="k">Version</span><span class="v" id="buildVersion">1.29 / code 29</span></div>
-          <div class="row"><span class="k">Patches</span><span class="v" id="buildPatches">46 / 46 verified</span></div>
-          <div class="row"><span class="k">Size</span><span class="v" id="buildSize">231,222,395 bytes</span></div>
-          <div class="row"><span class="k">Built</span><span class="v" id="buildTime">2026-12-27 13:52 UTC</span></div>
-          <div class="row"><span class="k">Package</span><span class="v">com.sef.THEWARRR</span></div>
-        </div>
-        <div class="hash-row">
-          <code id="buildHash">a3f649f1b44e34ae26e1be9f7e7692731a666b1b12ab345a0ebae592b8e984b2</code>
-          <button class="copy-btn" type="button" id="copyHash">COPY</button>
-        </div>
-        <ol class="steps">
-          <li><span class="n">1</span><span><b>Replace the APK</b> on the headset with the new build.</span></li>
-          <li><span class="n">2</span><span><b>Launch once.</b> The layer fingerprints the new APK and wipes old data before the XR session starts.</span></li>
-          <li><span class="n">3</span><span><b>Press left Y</b> to open the menu. Later launches of the same APK skip cleanup.</span></li>
-        </ol>
-        <div class="note">The cleanup marker lives at <code>files/.warrr_cleanup_state</code> inside the app's private data. It preserves the <code>lib</code> symlink and <code>code_cache</code> while clearing everything else.</div>
-      </aside>
-    </div>
-  </section>
-
-</main>
-
-<footer class="site-foot">
-  <div class="foot-inner">
-    <div>
-      <b>THE WARRR 2.9 live preview</b> · static interactive mock of the OpenXR overlay panel.<br>
-      Research and interoperability experiment. Use only with content you are authorized to test. Not affiliated with or endorsed by the game developer or platform.
-    </div>
-    <div>
-      Source: <a href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">github.com/tegmaram/xr-overlay-input-lab</a><br>
-      Build metadata is loaded from <code>build_info.json</code> when served locally.
-    </div>
-  </div>
-</footer>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <footer>
+    <span>Static preview of the menu UI. Runtime behavior needs on-device testing.</span>
+    <span><a href="https://github.com/tegmaram/xr-overlay-input-lab" target="_blank" rel="noopener">github.com/tegmaram/xr-overlay-input-lab</a></span>
+  </footer>
+</div>
 
 <script>
 (() => {
   "use strict";
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
-  const toastEl = $("#toast");
-  let toastTimer = 0;
-  function toast(message) {
-    if (!toastEl) return;
-    toastEl.textContent = message;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
-  }
-
-  // ----- tabs -----
+  // Tabs
   const tabs = $$(".tab");
   const pages = $$(".mpage");
-  function selectTab(name, focus = false) {
+  function selectTab(name) {
     const tab = tabs.find(t => t.dataset.tab === name) || tabs[0];
     tabs.forEach(t => {
       const on = t === tab;
       t.classList.toggle("active", on);
       t.setAttribute("aria-selected", on ? "true" : "false");
-      if (on && focus) t.focus();
     });
     pages.forEach(p => p.classList.toggle("active", p.dataset.page === tab.dataset.tab));
-    $("#menuContent").scrollTop = 0;
+    $(".mcontent").scrollTop = 0;
   }
   tabs.forEach(t => t.addEventListener("click", () => selectTab(t.dataset.tab)));
+  const initialTab = new URLSearchParams(location.search).get("tab");
+  if (initialTab) selectTab(initialTab);
 
-  // ----- toggles -----
+  // Toggle rows
   function syncToggle(btn) {
     const on = btn.getAttribute("aria-pressed") === "true";
     const pill = btn.querySelector(".pill");
@@ -903,49 +565,27 @@
     });
   });
 
-  // ----- sliders -----
+  // Sliders
   function formatSlider(input) {
-    const out = document.getElementById(input.dataset.output || ("out" + input.id.charAt(0).toUpperCase() + input.id.slice(1)));
+    const out = document.getElementById(input.dataset.output);
     if (!out) return;
     const decimals = Number(input.dataset.decimals || 0);
-    const suffix = input.dataset.suffix || "";
-    out.textContent = Number(input.value).toFixed(decimals) + suffix;
+    out.textContent = Number(input.value).toFixed(decimals) + (input.dataset.suffix || "");
   }
-  // Explicit output mapping for ids that do not match out<Id>.
-  const outputMap = {
-    espRange: "outEspRange",
-    aimFov: "outAimFov",
-    aimRange: "outAimRange",
-    aimSmooth: "outAimSmooth",
-    spawnRange: "outSpawnRange",
-    spawnSpin: "outSpawnSpin",
-    spawnSize: "outSpawnSize",
-    fireDelay: "outFireDelay",
-    dmgMult: "outDmgMult",
-    knockback: "outKnockback",
-    gunRange: "outGunRange",
-    extraPellets: "outExtraPellets",
-    speedMult: "outSpeedMult",
-    jumpMult: "outJumpMult",
-    longArms: "outLongArms",
-    gameVol: "outGameVol"
-  };
   $$("input[type=range]").forEach(input => {
-    if (outputMap[input.id]) input.dataset.output = outputMap[input.id];
     formatSlider(input);
     input.addEventListener("input", () => { formatSlider(input); updateDerivedUi(); });
   });
 
-  // ----- segments -----
+  // Segment buttons
   $$(".seg").forEach(seg => {
     $$("button", seg).forEach(btn => btn.addEventListener("click", () => {
       $$("button", seg).forEach(b => b.classList.toggle("active", b === btn));
-      const group = seg.getAttribute("aria-label") || "Option";
-      setAction(`${group}: ${btn.textContent.trim()}`);
+      setAction(`${seg.getAttribute("aria-label") || "Option"}: ${btn.textContent.trim()}`);
     }));
   });
 
-  // ----- item picker -----
+  // Spawner items
   const itemGrid = $("#itemGrid");
   if (itemGrid) {
     itemGrid.addEventListener("click", e => {
@@ -954,89 +594,77 @@
       $$(".item", itemGrid).forEach(b => b.classList.toggle("selected", b === btn));
       $("#selectedItem").textContent = btn.dataset.name;
       $("#selectedType").textContent = btn.dataset.type;
-      setAction(`Selected ${btn.dataset.name} (type ${btn.dataset.type})`);
+      setAction(`Selected ${btn.dataset.name}`);
     });
   }
 
-  // ----- misc buttons / state -----
+  // Status text and derived labels
   const lastActionEl = $("#lastAction");
-  function setAction(text) {
-    if (lastActionEl) lastActionEl.textContent = text;
-  }
-  function toggleByRole(role, on) {
-    const btn = $(`.tog[data-role="${role}"]`);
+  function setAction(text) { if (lastActionEl) lastActionEl.textContent = text; }
+  function getTog(role) { return $(`.tog[data-role="${role}"]`); }
+  function isOn(role) { return getTog(role)?.getAttribute("aria-pressed") === "true"; }
+  function setTog(role, on) {
+    const btn = getTog(role);
     if (!btn) return;
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     syncToggle(btn);
   }
-  function isOn(role) {
-    return $(`.tog[data-role="${role}"]`)?.getAttribute("aria-pressed") === "true";
-  }
-  function setSliderValue(id, value) {
+  function setSlider(id, value) {
     const el = document.getElementById(id);
     if (!el) return;
     el.value = value;
     formatSlider(el);
   }
   function updateDerivedUi() {
-    const rapid = isOn("rapid"), inf = isOn("infammo");
-    const dmg = document.getElementById("dmgMult");
+    const dmg = $("#dmgMult");
     const sum = $("#weaponSum");
-    if (sum && dmg) sum.textContent = `rapid ${rapid ? "ON" : "off"} · inf ${inf ? "ON" : "off"} · ${Number(dmg.value).toFixed(1)}x dmg`;
-    const aim = $('.mpage[data-page="aimbot"] .tog:nth-of-type(1)');
-    const wall = $$('.mpage[data-page="aimbot"] .tog')[1];
+    if (sum && dmg) sum.textContent = `rapid ${isOn("rapid") ? "ON" : "off"} · inf ${isOn("infammo") ? "ON" : "off"} · ${Number(dmg.value).toFixed(1)}x dmg`;
+
+    const aimTogs = $$('.mpage[data-page="aimbot"] .tog');
     const note = $("#aimLockNote");
-    if (note && wall) {
-      const aimOn = $$('.mpage[data-page="aimbot"] .tog')[0]?.getAttribute("aria-pressed") === "true";
-      const wallOn = wall.getAttribute("aria-pressed") === "true";
-      if (aimOn) {
-        note.innerHTML = wallOn
-          ? 'LOCK: <b>VECTOR · 4.2°</b> — silent aim wallbang ON, shots reach targets behind walls.'
-          : 'LOCK: <b>VECTOR · 4.2°</b> — silent aim ON, but walls still block hits. Enable wallbang to shoot through.';
+    if (note && aimTogs.length >= 2) {
+      const aimOn = aimTogs[0].getAttribute("aria-pressed") === "true";
+      const wallOn = aimTogs[1].getAttribute("aria-pressed") === "true";
+      if (!aimOn) {
+        note.innerHTML = "LOCK: <b>none inside FOV</b> — enable AIMBOT to try the silent aim preview.";
+      } else if (wallOn) {
+        note.innerHTML = "LOCK: <b>VECTOR · 4.2°</b> — silent aim wallbang ON, shots pass through walls.";
       } else {
-        note.innerHTML = 'LOCK: <b>none inside FOV</b> — enable AIMBOT and SILENT AIM to preview the wallbang path.';
+        note.innerHTML = "LOCK: <b>VECTOR · 4.2°</b> — silent aim ON, walls still block shots.";
       }
     }
   }
 
-  $("#rageBtn")?.addEventListener("click", () => {
-    // Aim bot tab switches
-    const aimToggles = $$('.mpage[data-page="aimbot"] .tog');
-    if (aimToggles[0]) { aimToggles[0].setAttribute("aria-pressed", "true"); syncToggle(aimToggles[0]); }
-    if (aimToggles[1]) { aimToggles[1].setAttribute("aria-pressed", "true"); syncToggle(aimToggles[1]); }
-    if (aimToggles[2]) { aimToggles[2].setAttribute("aria-pressed", "true"); syncToggle(aimToggles[2]); }
-    toggleByRole("rapid", true);
-    toggleByRole("infammo", true);
-    toggleByRole("norecoil", true);
-    toggleByRole("nospread", true);
-    toggleByRole("autoheal", true);
-    toggleByRole("autoshoot", true);
-    setSliderValue("fireDelay", 0.025);
-    setSliderValue("dmgMult", 25);
-    setSliderValue("knockback", 5);
-    setSliderValue("gunRange", 3);
-    setSliderValue("extraPellets", 4);
-    setSliderValue("speedMult", 2.5);
-    setSliderValue("jumpMult", 2);
-    setSliderValue("longArms", 1.5);
+  // Misc quick presets
+  $("#maxGunBtn")?.addEventListener("click", () => {
+    ["rapid", "infammo", "norecoil", "nospread"].forEach(r => setTog(r, true));
+    setSlider("fireDelay", 0.025);
+    setSlider("dmgMult", 25);
+    setSlider("knockback", 5);
+    setSlider("gunRange", 3);
+    setSlider("extraPellets", 4);
     updateDerivedUi();
-    setAction("RAGE MODE applied (preview)");
-    toast("RAGE MODE: aimbot + wallbang + rapid presets applied");
+    setAction("MAX GUN preset applied");
   });
 
-  $("#maxGunBtn")?.addEventListener("click", () => {
-    toggleByRole("rapid", true);
-    toggleByRole("infammo", true);
-    toggleByRole("norecoil", true);
-    toggleByRole("nospread", true);
-    setSliderValue("fireDelay", 0.025);
-    setSliderValue("dmgMult", 25);
-    setSliderValue("knockback", 5);
-    setSliderValue("gunRange", 3);
-    setSliderValue("extraPellets", 4);
+  $("#rageBtn")?.addEventListener("click", () => {
+    const aimTogs = $$('.mpage[data-page="aimbot"] .tog');
+    [0, 1, 2].forEach(i => {
+      if (!aimTogs[i]) return;
+      aimTogs[i].setAttribute("aria-pressed", "true");
+      syncToggle(aimTogs[i]);
+    });
+    ["rapid", "infammo", "norecoil", "nospread", "autoheal"].forEach(r => setTog(r, true));
+    setSlider("fireDelay", 0.025);
+    setSlider("dmgMult", 25);
+    setSlider("knockback", 5);
+    setSlider("gunRange", 3);
+    setSlider("extraPellets", 4);
+    setSlider("speedMult", 2.5);
+    setSlider("jumpMult", 2);
+    setSlider("longArms", 1.5);
     updateDerivedUi();
-    setAction("MAX GUN preset applied (preview)");
-    toast("MAX GUN preset applied");
+    setAction("RAGE MODE applied");
   });
 
   $("#allOffBtn")?.addEventListener("click", () => {
@@ -1044,48 +672,48 @@
       btn.setAttribute("aria-pressed", "false");
       syncToggle(btn);
     });
-    // Restore visuals defaults that start ON in the real menu.
+    // Defaults that are ON in the normal menu.
     $$('.mpage[data-page="visuals"] .tog').forEach((btn, i) => {
-      const off = i === 7; // SNAPLINES defaults off
-      btn.setAttribute("aria-pressed", off ? "false" : "true");
+      const on = i !== 7; // SNAPLINES is off by default
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
       syncToggle(btn);
     });
-    // Restore head/team checks
-    const aimToggles = $$('.mpage[data-page="aimbot"] .tog');
-    [3, 4].forEach(i => { if (aimToggles[i]) { aimToggles[i].setAttribute("aria-pressed", "true"); syncToggle(aimToggles[i]); } });
-    setSliderValue("fireDelay", 0.035);
-    setSliderValue("dmgMult", 1);
-    setSliderValue("knockback", 1);
-    setSliderValue("gunRange", 1);
-    setSliderValue("extraPellets", 0);
-    setSliderValue("speedMult", 1);
-    setSliderValue("jumpMult", 1);
-    setSliderValue("longArms", 1);
+    const aimTogs = $$('.mpage[data-page="aimbot"] .tog');
+    [3, 4].forEach(i => {
+      if (!aimTogs[i]) return;
+      aimTogs[i].setAttribute("aria-pressed", "true");
+      syncToggle(aimTogs[i]);
+    });
+    ["norecoil", "nospread"].forEach(r => setTog(r, true));
+    setSlider("fireDelay", 0.035);
+    setSlider("dmgMult", 1);
+    setSlider("knockback", 1);
+    setSlider("gunRange", 1);
+    setSlider("extraPellets", 0);
+    setSlider("speedMult", 1);
+    setSlider("jumpMult", 1);
+    setSlider("longArms", 1);
     updateDerivedUi();
-    setAction("All effect toggles reset");
-    toast("All effect toggles reset");
+    setAction("Defaults restored");
   });
 
-  // Spawner / refill action buttons
+  // Spawner action buttons
   $$("[data-action]").forEach(btn => btn.addEventListener("click", () => {
     const action = btn.dataset.action;
-    const itemEl = itemGrid?.querySelector(".item.selected");
-    const name = itemEl?.dataset.name || "GLOCK 17";
+    const selected = itemGrid?.querySelector(".item.selected");
+    const name = selected?.dataset.name || "GLOCK 17";
     if (action === "spawn") {
       const mode = btn.dataset.mode || "spawn at pointer (all)";
-      setAction(`${mode} · ${name}`);
-      toast(`Preview: ${mode} → ${name}`);
+      setAction(`${mode}: ${name}`);
     } else if (action === "reset") {
-      const first = itemGrid?.querySelector(".item");
-      if (first) first.click();
+      itemGrid?.querySelector(".item")?.click();
       setAction("Selection reset");
     } else if (action === "refill") {
-      setAction("Refilled held gun (preview)");
-      toast("Refilled held gun");
+      setAction("Refilled held gun");
     }
   }));
 
-  // ----- Y-only menu toggle -----
+  // Y-only menu toggle
   const menu = $("#menu");
   const menuClosed = $("#menuClosed");
   let menuOpen = true;
@@ -1093,11 +721,7 @@
     menuOpen = open;
     menu.hidden = !open;
     menuClosed.hidden = open;
-    if (open) {
-      setAction("Menu reopened via left Y");
-    } else {
-      setAction("Menu closed — left Y reopens");
-    }
+    setAction(open ? "Menu reopened" : "Menu closed — left Y reopens");
   }
   function toggleMenu() { setMenuOpen(!menuOpen); }
   $("#yKeyBtn")?.addEventListener("click", toggleMenu);
@@ -1105,28 +729,20 @@
   $("#closeMenuBtn")?.addEventListener("click", () => setMenuOpen(false));
   window.addEventListener("keydown", e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const target = e.target;
-    const tag = target?.tagName?.toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+    const tag = e.target?.tagName?.toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
     if (e.key === "y" || e.key === "Y") {
       e.preventDefault();
       toggleMenu();
     }
   });
 
-  // ----- jump from side card to tab -----
-  $$("[data-goto-tab]").forEach(btn => btn.addEventListener("click", () => {
-    selectTab(btn.dataset.gotoTab);
-    if (!menuOpen) setMenuOpen(true);
-    document.getElementById("live")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }));
-
-  // ----- copy hash -----
+  // Copy hash
   $("#copyHash")?.addEventListener("click", async () => {
     const hash = ($("#buildHash")?.textContent || "").trim();
+    const btn = $("#copyHash");
     try {
       await navigator.clipboard.writeText(hash);
-      toast("SHA-256 copied");
     } catch {
       const ta = document.createElement("textarea");
       ta.value = hash;
@@ -1134,23 +750,16 @@
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); toast("SHA-256 copied"); } catch { toast("Copy failed — select the hash manually"); }
+      try { document.execCommand("copy"); } catch {}
       ta.remove();
+    }
+    if (btn) {
+      btn.textContent = "COPIED";
+      setTimeout(() => { btn.textContent = "COPY"; }, 1200);
     }
   });
 
-  // ----- screenshot-ish FPS shimmer (decorative) -----
-  const fpsEl = $("#fpsLabel");
-  if (fpsEl) {
-    let n = 72;
-    setInterval(() => {
-      const delta = Math.floor(Math.random() * 3) - 1;
-      n = Math.max(69, Math.min(72, n + delta));
-      fpsEl.textContent = `${n} FPS · 2.9`;
-    }, 1400);
-  }
-
-  // ----- load current local build metadata when served via the launcher -----
+  // Build info
   const fallbackBuild = {
     game_version: "1.29",
     patch_count: 46,
@@ -1163,27 +772,18 @@
     const version = bi.game_version || fallbackBuild.game_version;
     const patches = Number(bi.patch_count || fallbackBuild.patch_count);
     const size = Number(bi.apk_size || fallbackBuild.apk_size);
-    const hash = bi.apk_sha256 || fallbackBuild.apk_sha256;
-    const built = bi.built_at || fallbackBuild.built_at;
-    const sizeText = size.toLocaleString("en-US") + " bytes";
-    if ($("#heroVersion")) $("#heroVersion").textContent = `v${version}`;
-    if ($("#heroPatches")) $("#heroPatches").textContent = `${patches} / ${patches} verified`;
-    if ($("#heroSize")) $("#heroSize").textContent = sizeText;
-    if ($("#heroBuilt")) $("#heroBuilt").textContent = built;
-    if ($("#buildVersion")) $("#buildVersion").textContent = `${version} / code 29`;
-    if ($("#buildPatches")) $("#buildPatches").textContent = `${patches} / ${patches} verified`;
-    if ($("#buildSize")) $("#buildSize").textContent = sizeText;
-    if ($("#buildTime")) $("#buildTime").textContent = built;
-    if ($("#buildHash")) $("#buildHash").textContent = hash;
+    $("#buildVersion").textContent = `${version} / code 29`;
+    $("#buildPatches").textContent = `${patches} / ${patches} verified`;
+    $("#buildSize").textContent = size.toLocaleString("en-US") + " bytes";
+    $("#buildTime").textContent = bi.built_at || fallbackBuild.built_at;
+    $("#buildHash").textContent = bi.apk_sha256 || fallbackBuild.apk_sha256;
   }
   applyBuildInfo(fallbackBuild);
-  // Launcher serves /build_info.json. On a static site, docs/build_info.json sits next to this file.
   Promise.any([
     fetch("build_info.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("no"); return r.json(); }),
     fetch("../build_info.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("no"); return r.json(); })
   ]).then(applyBuildInfo).catch(() => {});
 
-  // initialize derived labels
   updateDerivedUi();
 })();
 </script>
