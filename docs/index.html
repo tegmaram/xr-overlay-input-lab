@@ -143,16 +143,22 @@
                     </div>
                   </div>
                 </details>
-                <div class="selbar">SELECTED: <b id="selectedItem">GLOCK 17</b> · type <span id="selectedType">0</span></div>
+                <div class="selbar">SELECTED: <b id="selectedItem">GLOCK 17</b> · index <span id="selectedType">0</span> · 14 armory entries</div>
                 <div class="itemgrid" id="itemGrid">
-                  <button class="item selected" type="button" data-name="GLOCK 17" data-type="0">GLOCK 17<small>0</small></button>
-                  <button class="item" type="button" data-name="AKM" data-type="1">AKM<small>1</small></button>
-                  <button class="item" type="button" data-name="M4A1" data-type="2">M4A1<small>2</small></button>
-                  <button class="item" type="button" data-name="SHOTGUN" data-type="3">SHOTGUN<small>3</small></button>
-                  <button class="item" type="button" data-name="REVOLVER" data-type="4">REVOLVER<small>4</small></button>
-                  <button class="item" type="button" data-name="SNIPER" data-type="5">SNIPER<small>5</small></button>
-                  <button class="item" type="button" data-name="MINIGUN" data-type="6">MINIGUN<small>6</small></button>
-                  <button class="item" type="button" data-name="ROCKET" data-type="7">ROCKET<small>7</small></button>
+                  <button class="item selected" type="button" data-name="GLOCK 17" data-type="0" title="Armory.guns[0]">GLOCK 17<small>0</small></button>
+                  <button class="item" type="button" data-name="M4A1" data-type="1" title="Armory.guns[1]">M4A1<small>1</small></button>
+                  <button class="item" type="button" data-name="AKM" data-type="2" title="Armory.guns[2]">AKM<small>2</small></button>
+                  <button class="item" type="button" data-name="SG 553" data-type="3" title="Armory.guns[3]">SG 553<small>3</small></button>
+                  <button class="item" type="button" data-name="SHOTGUN" data-type="4" title="Armory.guns[4]">SHOTGUN<small>4</small></button>
+                  <button class="item" type="button" data-name="AR-15" data-type="5" title="Armory.guns[5]">AR-15<small>5</small></button>
+                  <button class="item" type="button" data-name="M82" data-type="6" title="Armory.guns[6]">M82<small>6</small></button>
+                  <button class="item" type="button" data-name="RPG-7" data-type="7" title="Armory.guns[7]">RPG-7<small>7</small></button>
+                  <button class="item" type="button" data-name="M1911" data-type="8" title="Armory.guns[8]">M1911<small>8</small></button>
+                  <button class="item" type="button" data-name="FPV DRONE" data-type="9" title="Armory.guns[9]">FPV DRONE<small>9</small></button>
+                  <button class="item" type="button" data-name="MAUSER" data-type="10" title="Armory.guns[10]">MAUSER<small>10</small></button>
+                  <button class="item" type="button" data-name="M249" data-type="11" title="Armory.guns[11]">M249<small>11</small></button>
+                  <button class="item" type="button" data-name="MP5K" data-type="12" title="Armory.guns[12]">MP5K<small>12</small></button>
+                  <button class="item" type="button" data-name="GREASE GUN" data-type="13" title="Armory.guns[13]">GREASE GUN<small>13</small></button>
                 </div>
                 <div class="items-actions">
                   <button class="mbtn blue" type="button" data-action="spawn">SPAWN AT POINTER (ALL) [A]</button>
@@ -162,7 +168,7 @@
                   <button class="mbtn purple" type="button" data-action="spawn" data-mode="mimic">SPAWN MIMIC (LOCAL)</button>
                   <button class="mbtn" type="button" data-action="reset">RESET SELECTION</button>
                 </div>
-                <div class="hint">POINTER: <b>6.4 m on surface</b>. Network-spawned guns persist and refresh for remote clients.</div>
+                <div class="hint">POINTER: <b>6.4 m on surface</b>. All 14 <b>Armory.guns[]</b> entries are listed in game order. Network-spawned guns persist and refresh for remote clients.</div>
               </section>
 
               <!-- MISC -->
@@ -363,7 +369,7 @@
             <div class="mfoot">
               <div class="last"><span>Holding <b>GLOCK 17</b></span><span id="lastAction">ready</span></div>
               <div class="footrow">
-                <small id="stateLine">HP 100 · TEAM 1 · K/D 4/1 · PLAYERS 4 · ITEMS 8</small>
+                <small id="stateLine">HP 100 · TEAM 1 · K/D 4/1 · PLAYERS 4 · ITEMS 14</small>
                 <button class="close-btn" type="button" id="closeMenuBtn">CLOSE MENU</button>
               </div>
             </div>

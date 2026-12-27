@@ -254,7 +254,7 @@ details.group .body{padding:2px 8px 7px;border-top:1px solid #232c39}
 
 .selbar{margin:5px 0;padding:6px 8px;border:1px solid #28313f;border-radius:var(--radius);background:#0f1319;color:#8fa0b5;font:500 var(--note-fs)/1.35 "IBM Plex Mono",monospace}
 .selbar b{color:#cae6fb;font-weight:600}
-.itemgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-bottom:4px}
+.itemgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px}
 .menu[data-columns="1"] .itemgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .item{border:1px solid #28313f;border-radius:var(--radius);background:#10151c;color:#b5c3d4;padding:var(--item-py) 3px;font:600 var(--item-fs)/1.15 "IBM Plex Mono",monospace;text-align:center}
 .item:hover{border-color:#4a596d;color:#fff}

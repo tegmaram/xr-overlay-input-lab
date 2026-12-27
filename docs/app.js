@@ -234,7 +234,7 @@
       $$(".item", itemGrid).forEach(b => b.classList.toggle("selected", b === btn));
       $("#selectedItem").textContent = btn.dataset.name;
       $("#selectedType").textContent = btn.dataset.type;
-      setAction(`Selected ${btn.dataset.name}`);
+      setAction(`Selected ${btn.dataset.name} (index ${btn.dataset.type})`);
     });
   }
 
