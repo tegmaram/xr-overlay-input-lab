@@ -20,6 +20,7 @@ obtained APK.
 | `patch_targets.json` | Symbolic names resolved from a fresh `dump.cs` (no hard-coded RVAs required) |
 | `layer/` | C++ OpenXR API layer, Vulkan ImGui quad compositor, IL2CPP reflection bridge |
 | `launcher/` | Local status/version web dashboard (`127.0.0.1:8090`) |
+| `docs/` | Static interactive preview website of the current mod menu (also GitHub Pages root) |
 | `tools/il2cppdumper/` | Vendored IL2CPP metadata dumper (research / metadata inspection) |
 | `.github/workflows/build.yml` | CI build + tagged release artifacts |
 

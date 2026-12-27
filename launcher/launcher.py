@@ -17,7 +17,7 @@ def _find_apk():
     candidates += sorted(MOD_DIR.glob("THE_WARRR_*_stealth.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
     return candidates[0] if candidates else (MOD_DIR / "war" / "THE_WARRR_1.26_stealth.apk")
 APK_PATH = _find_apk()
-PREVIEW_DIR = MOD_DIR / "menu_preview"
+PREVIEW_DIR = MOD_DIR / "docs"
 CACHE = HERE / "itch_cache.json"
 PORT = 8090
 GAME_URL = "https://thugbabysef.itch.io/theneverendingwar"

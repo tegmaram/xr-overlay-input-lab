@@ -285,6 +285,9 @@ def update_build_info(itch, src_apk, patch_count):
     }
     BUILD_INFO.write_text(json.dumps(info, indent=2))
     (WAR / "build_info.json").write_text(json.dumps(info, indent=2))
+    docs = ROOT / "docs"
+    if docs.is_dir():
+        (docs / "build_info.json").write_text(json.dumps(info, indent=2))
     print(f"[web] updated {BUILD_INFO.name}: v{info['game_version']} · {patch_count} patches · {info['built_at']}")
     return info
 
